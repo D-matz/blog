@@ -1,12 +1,3 @@
-// build/dev/javascript/gleam_stdlib/gleam/bool.mjs
-function guard(requirement, consequence, alternative) {
-  if (requirement) {
-    return consequence;
-  } else {
-    return alternative();
-  }
-}
-
 // build/dev/javascript/prelude.mjs
 class CustomType {
   withFields(fields) {
@@ -775,8 +766,54 @@ class Gt extends CustomType {
 var Order$Gt$const = new Gt;
 var Order$Gt = () => Order$Gt$const;
 
-// build/dev/javascript/gleam_stdlib/gleam/int.mjs
+// build/dev/javascript/gleam_stdlib/gleam/float.mjs
 function max(a, b) {
+  let $ = a > b;
+  if ($) {
+    return a;
+  } else {
+    return b;
+  }
+}
+function min(a, b) {
+  let $ = a < b;
+  if ($) {
+    return a;
+  } else {
+    return b;
+  }
+}
+function absolute_value(x) {
+  let $ = x >= 0;
+  if ($) {
+    return x;
+  } else {
+    return 0 - x;
+  }
+}
+function negate(x) {
+  return -1 * x;
+}
+function round2(x) {
+  let $ = x >= 0;
+  if ($) {
+    return round(x);
+  } else {
+    return 0 - round(negate(x));
+  }
+}
+function power2(base, exponent) {
+  let fractional = ceiling(exponent) - exponent > 0;
+  let $ = base < 0 && fractional || base === 0 && exponent < 0;
+  if ($) {
+    return new Error(undefined);
+  } else {
+    return new Ok(power(base, exponent));
+  }
+}
+
+// build/dev/javascript/gleam_stdlib/gleam/int.mjs
+function max2(a, b) {
   let $ = a > b;
   if ($) {
     return a;
@@ -1383,21 +1420,21 @@ function max_loop(loop$list, loop$compare, loop$max) {
   while (true) {
     let list = loop$list;
     let compare3 = loop$compare;
-    let max2 = loop$max;
+    let max3 = loop$max;
     if (list instanceof Empty) {
-      return max2;
+      return max3;
     } else {
       let first$1 = list.head;
       let rest$1 = list.tail;
-      let $ = compare3(first$1, max2);
+      let $ = compare3(first$1, max3);
       if ($ instanceof Lt) {
         loop$list = rest$1;
         loop$compare = compare3;
-        loop$max = max2;
+        loop$max = max3;
       } else if ($ instanceof Eq) {
         loop$list = rest$1;
         loop$compare = compare3;
-        loop$max = max2;
+        loop$max = max3;
       } else {
         loop$list = rest$1;
         loop$compare = compare3;
@@ -1406,7 +1443,7 @@ function max_loop(loop$list, loop$compare, loop$max) {
     }
   }
 }
-function max2(list, compare3) {
+function max3(list, compare3) {
   if (list instanceof Empty) {
     return new Error(undefined);
   } else {
@@ -1689,10 +1726,10 @@ function ceiling(float) {
 function floor(float) {
   return Math.floor(float);
 }
-function round2(float) {
+function round(float) {
   return Math.round(float);
 }
-function power2(base, exponent) {
+function power(base, exponent) {
   return Math.pow(base, exponent);
 }
 function classify_dynamic(data) {
@@ -1962,57 +1999,26 @@ function isList(data) {
 function isResult(data) {
   return Result$isOk(data) || Result$isError(data);
 }
+// build/dev/javascript/gleam_erlang/gleam/erlang/process.mjs
+class Normal extends CustomType {
+}
+var ExitReason$Normal$const = new Normal;
+class Killed extends CustomType {
+}
+var ExitReason$Killed$const = new Killed;
+class Anything extends CustomType {
+}
+var AnythingSelectorTag$Anything$const = new Anything;
 
-// build/dev/javascript/gleam_stdlib/gleam/float.mjs
-function max3(a, b) {
-  let $ = a > b;
-  if ($) {
-    return a;
-  } else {
-    return b;
-  }
+class Process extends CustomType {
 }
-function min(a, b) {
-  let $ = a < b;
-  if ($) {
-    return a;
-  } else {
-    return b;
-  }
+var ProcessMonitorFlag$Process$const = new Process;
+class TimerNotFound extends CustomType {
 }
-function absolute_value(x) {
-  let $ = x >= 0;
-  if ($) {
-    return x;
-  } else {
-    return 0 - x;
-  }
+var Cancelled$TimerNotFound$const = new TimerNotFound;
+class Kill extends CustomType {
 }
-function negate(x) {
-  return -1 * x;
-}
-function round(x) {
-  let $ = x >= 0;
-  if ($) {
-    return round2(x);
-  } else {
-    return 0 - round2(negate(x));
-  }
-}
-function power(base, exponent) {
-  let fractional = ceiling(exponent) - exponent > 0;
-  let $ = base < 0 && fractional || base === 0 && exponent < 0;
-  if ($) {
-    return new Error(undefined);
-  } else {
-    return new Ok(power2(base, exponent));
-  }
-}
-
-// build/dev/javascript/gleam_stdlib/gleam/function.mjs
-function identity3(x) {
-  return x;
-}
+var KillFlag$Kill$const = new Kill;
 
 // build/dev/javascript/gleam_stdlib/gleam/result.mjs
 function map4(result, fun) {
@@ -2044,671 +2050,53 @@ function all(results) {
     return result;
   });
 }
-// build/dev/javascript/gleam_time/gleam/time/duration.mjs
-class Nanosecond extends CustomType {
+// build/dev/javascript/gleam_otp/gleam/otp/system.mjs
+class Running extends CustomType {
 }
-var Unit$Nanosecond$const = new Nanosecond;
-class Microsecond extends CustomType {
+var Mode$Running$const = new Running;
+class Suspended extends CustomType {
 }
-var Unit$Microsecond$const = new Microsecond;
-class Millisecond extends CustomType {
+var Mode$Suspended$const = new Suspended;
+class NoDebug extends CustomType {
 }
-var Unit$Millisecond$const = new Millisecond;
-class Second extends CustomType {
-}
-var Unit$Second$const = new Second;
-class Minute extends CustomType {
-}
-var Unit$Minute$const = new Minute;
-class Hour extends CustomType {
-}
-var Unit$Hour$const = new Hour;
-class Day extends CustomType {
-}
-var Unit$Day$const = new Day;
-class Week extends CustomType {
-}
-var Unit$Week$const = new Week;
-class Month extends CustomType {
-}
-var Unit$Month$const = new Month;
-class Year extends CustomType {
-}
-var Unit$Year$const = new Year;
+var DebugOption$NoDebug$const = new NoDebug;
 
-// build/dev/javascript/gleam_time/gleam/time/calendar.mjs
-class Monday extends CustomType {
+// build/dev/javascript/gleam_otp/gleam/otp/actor.mjs
+class InitTimeout extends CustomType {
 }
-var DayOfWeek$Monday$const = new Monday;
-class Tuesday extends CustomType {
-}
-var DayOfWeek$Tuesday$const = new Tuesday;
-class Wednesday extends CustomType {
-}
-var DayOfWeek$Wednesday$const = new Wednesday;
-class Thursday extends CustomType {
-}
-var DayOfWeek$Thursday$const = new Thursday;
-class Friday extends CustomType {
-}
-var DayOfWeek$Friday$const = new Friday;
-class Saturday extends CustomType {
-}
-var DayOfWeek$Saturday$const = new Saturday;
-class Sunday extends CustomType {
-}
-var DayOfWeek$Sunday$const = new Sunday;
-class January extends CustomType {
-}
-var Month$January$const = new January;
-class February extends CustomType {
-}
-var Month$February$const = new February;
-class March extends CustomType {
-}
-var Month$March$const = new March;
-class April extends CustomType {
-}
-var Month$April$const = new April;
-class May extends CustomType {
-}
-var Month$May$const = new May;
-class June extends CustomType {
-}
-var Month$June$const = new June;
-class July extends CustomType {
-}
-var Month$July$const = new July;
-class August extends CustomType {
-}
-var Month$August$const = new August;
-class September extends CustomType {
-}
-var Month$September$const = new September;
-class October extends CustomType {
-}
-var Month$October$const = new October;
-class November extends CustomType {
-}
-var Month$November$const = new November;
-class December extends CustomType {
-}
-var Month$December$const = new December;
-// build/dev/javascript/gerbil/gerbil/axis_ffi.mjs
-function log10(n) {
-  return Math.log10(n);
-}
+var StartError$InitTimeout$const = new InitTimeout;
 
-// build/dev/javascript/gerbil/gerbil/axis.mjs
-var FILEPATH = "src/gerbil/axis.gleam";
+// build/dev/javascript/gleam_otp/gleam/otp/supervision.mjs
+class Permanent extends CustomType {
+}
+var Restart$Permanent$const = new Permanent;
+class Transient extends CustomType {
+}
+var Restart$Transient$const = new Transient;
+class Temporary extends CustomType {
+}
+var Restart$Temporary$const = new Temporary;
+class Supervisor extends CustomType {
+}
+var ChildType$Supervisor$const = new Supervisor;
 
-class NonCategorical extends CustomType {
-  constructor(labels_gutter, min2, max4, ticks, label, to_float, compare4, infer_ticks) {
-    super();
-    this.labels_gutter = labels_gutter;
-    this.min = min2;
-    this.max = max4;
-    this.ticks = ticks;
-    this.label = label;
-    this.to_float = to_float;
-    this.compare = compare4;
-    this.infer_ticks = infer_ticks;
+// build/dev/javascript/gleam_otp/gleam/otp/factory_supervisor.mjs
+class SimpleOneForOne extends CustomType {
+}
+var Strategy$SimpleOneForOne$const = new SimpleOneForOne;
+
+// build/dev/javascript/gleam_stdlib/gleam/bool.mjs
+function guard(requirement, consequence, alternative) {
+  if (requirement) {
+    return consequence;
+  } else {
+    return alternative();
   }
 }
 
-class Categorical extends CustomType {
-  constructor(labels_gutter, values2, label) {
-    super();
-    this.labels_gutter = labels_gutter;
-    this.values = values2;
-    this.label = label;
-  }
-}
-
-class Fixed extends CustomType {
-  constructor(value) {
-    super();
-    this.value = value;
-  }
-}
-
-class Negotiable extends CustomType {
-  constructor(value) {
-    super();
-    this.value = value;
-  }
-}
-
-class InferContinuousTicks extends CustomType {
-  constructor(preferred_count) {
-    super();
-    this.preferred_count = preferred_count;
-  }
-}
-class InferCategoricalValues extends CustomType {
-}
-var CategoricalValues$InferCategoricalValues$const = new InferCategoricalValues;
-class Ruler extends CustomType {
-  constructor(place_point, place_tick, place_bar, bin_size) {
-    super();
-    this.place_point = place_point;
-    this.place_tick = place_tick;
-    this.place_bar = place_bar;
-    this.bin_size = bin_size;
-  }
-}
-class NonCategoricalTicks extends CustomType {
-  constructor(values2, to_float, min2, max4) {
-    super();
-    this.values = values2;
-    this.to_float = to_float;
-    this.min = min2;
-    this.max = max4;
-  }
-}
-class CategoricalTicks extends CustomType {
-  constructor(values2) {
-    super();
-    this.values = values2;
-  }
-}
-class Ceiling extends CustomType {
-}
-var Rounding$Ceiling$const = new Ceiling;
-
-class Round extends CustomType {
-}
-var Rounding$Round$const = new Round;
-var default_inferred_ticks = 5;
-function pick(limit, value) {
-  if (limit instanceof Fixed) {
-    let value$1 = limit.value;
-    return value$1;
-  } else {
-    return value;
-  }
-}
-function generate_ints_loop(loop$current, loop$end, loop$step, loop$acc) {
-  while (true) {
-    let current = loop$current;
-    let end = loop$end;
-    let step = loop$step;
-    let acc = loop$acc;
-    let $ = current > end;
-    if ($) {
-      return reverse(acc);
-    } else {
-      loop$current = current + step;
-      loop$end = end;
-      loop$step = step;
-      loop$acc = prepend(current, acc);
-    }
-  }
-}
-function generate_ints(current, end, step) {
-  let $ = step === 0;
-  if ($) {
-    return List$Empty$const;
-  } else {
-    return generate_ints_loop(current, end, step, List$Empty$const);
-  }
-}
-function update(loop$value, loop$step, loop$should_stop) {
-  while (true) {
-    let value = loop$value;
-    let step = loop$step;
-    let should_stop = loop$should_stop;
-    let $ = should_stop(value);
-    if ($) {
-      return value;
-    } else {
-      loop$value = step(value);
-      loop$step = step;
-      loop$should_stop = should_stop;
-    }
-  }
-}
-function log_10(n) {
-  let $ = n <= 0;
-  if ($) {
-    return new Error(undefined);
-  } else {
-    return new Ok(log10(n));
-  }
-}
-function nice_number(number, rounding) {
-  let number$1 = absolute_value(number);
-  return guard(number$1 === 0, 0, () => {
-    let $ = log_10(number$1);
-    let log_10_of_n;
-    if ($ instanceof Ok) {
-      log_10_of_n = $[0];
-    } else {
-      throw makeError("let_assert", FILEPATH, "gerbil/axis", 1296, "nice_number", "Pattern match failed, no pattern matched the value.", {
-        value: $,
-        start: 55313,
-        end: 55356,
-        pattern_start: 55324,
-        pattern_end: 55339
-      });
-    }
-    let k = floor(log_10_of_n);
-    let $1 = power(10, k);
-    let ten_to_the_k;
-    if ($1 instanceof Ok) {
-      ten_to_the_k = $1[0];
-    } else {
-      throw makeError("let_assert", FILEPATH, "gerbil/axis", 1298, "nice_number", "Pattern match failed, no pattern matched the value.", {
-        value: $1,
-        start: 55394,
-        end: 55444,
-        pattern_start: 55405,
-        pattern_end: 55421
-      });
-    }
-    let m = divideFloat(number$1, ten_to_the_k);
-    let _block;
-    if (rounding instanceof Ceiling) {
-      {
-        if (m <= 1) {
-          _block = 1;
-        } else if (m <= 2) {
-          _block = 2;
-        } else if (m <= 5) {
-          _block = 5;
-        } else {
-          _block = 10;
-        }
-      }
-    } else {
-      {
-        if (m < 1.5) {
-          _block = 1;
-        } else if (m < 3) {
-          _block = 2;
-        } else if (m < 7) {
-          _block = 5;
-        } else {
-          _block = 10;
-        }
-      }
-    }
-    let pretty_m = _block;
-    return pretty_m * ten_to_the_k;
-  });
-}
-function infer_int_ticks(steps, min2, max4) {
-  let steps$1 = max(steps, 2);
-  let range = nice_number(identity(max4.value - min2.value), Rounding$Ceiling$const);
-  let step = nice_number(divideFloat(range, identity(steps$1 - 1)), Rounding$Round$const);
-  let start = round(floor(divideFloat(identity(min2.value), step)) * step);
-  let end = round(ceiling(divideFloat(identity(max4.value), step)) * step);
-  let step$1 = round(step);
-  let min$1 = pick(min2, start);
-  let max$1 = pick(max4, end);
-  let start$1 = update(start, (n) => {
-    return n + step$1;
-  }, (n) => {
-    return n >= min$1;
-  });
-  let end$1 = update(end, (n) => {
-    return n - step$1;
-  }, (n) => {
-    return n <= max$1;
-  });
-  let ticks$1 = generate_ints(start$1, end$1, step$1);
-  return [ticks$1, min$1, max$1];
-}
-function int() {
-  return new NonCategorical(Option$None$const, Option$None$const, Option$None$const, new Some(new InferContinuousTicks(default_inferred_ticks)), new Some((_, _1) => {
-    return to_string;
-  }), identity, compare, infer_int_ticks);
-}
-function generate_loop(loop$current, loop$max, loop$next, loop$compare, loop$ticks) {
-  while (true) {
-    let current = loop$current;
-    let max4 = loop$max;
-    let next = loop$next;
-    let compare4 = loop$compare;
-    let ticks = loop$ticks;
-    let $ = compare4(current, max4);
-    if ($ instanceof Lt) {
-      let new_current = next(current);
-      let $1 = compare4(new_current, current);
-      if ($1 instanceof Lt) {
-        return reverse(ticks);
-      } else if ($1 instanceof Eq) {
-        return reverse(ticks);
-      } else {
-        loop$current = new_current;
-        loop$max = max4;
-        loop$next = next;
-        loop$compare = compare4;
-        loop$ticks = prepend(current, ticks);
-      }
-    } else if ($ instanceof Eq) {
-      let new_current = next(current);
-      let $1 = compare4(new_current, current);
-      if ($1 instanceof Lt) {
-        return reverse(ticks);
-      } else if ($1 instanceof Eq) {
-        return reverse(ticks);
-      } else {
-        loop$current = new_current;
-        loop$max = max4;
-        loop$next = next;
-        loop$compare = compare4;
-        loop$ticks = prepend(current, ticks);
-      }
-    } else {
-      return reverse(ticks);
-    }
-  }
-}
-function generate(min2, max4, next, compare4) {
-  let $ = compare4(min2, max4);
-  if ($ instanceof Lt) {
-    return generate_loop(min2, max4, next, compare4, List$Empty$const);
-  } else if ($ instanceof Eq) {
-    return List$Empty$const;
-  } else {
-    return List$Empty$const;
-  }
-}
-function categorical() {
-  return new Categorical(Option$None$const, CategoricalValues$InferCategoricalValues$const, Option$None$const);
-}
-function max4(axis, max5) {
-  if (axis instanceof NonCategorical) {
-    return new NonCategorical(axis.labels_gutter, axis.min, new Some(max5), axis.ticks, axis.label, axis.to_float, axis.compare, axis.infer_ticks);
-  } else {
-    return axis;
-  }
-}
-function show_labels(axis, label) {
-  if (axis instanceof NonCategorical) {
-    return new NonCategorical(axis.labels_gutter, axis.min, axis.max, axis.ticks, new Some((_, _1) => {
-      return label;
-    }), axis.to_float, axis.compare, axis.infer_ticks);
-  } else {
-    return new Categorical(axis.labels_gutter, axis.values, new Some(label));
-  }
-}
-function greater(a, b, compare4) {
-  let $ = compare4(a, b);
-  if ($ instanceof Lt) {
-    return b;
-  } else if ($ instanceof Eq) {
-    return a;
-  } else {
-    return a;
-  }
-}
-function find_max(list, compare4) {
-  if (list instanceof Empty) {
-    return new Error(undefined);
-  } else {
-    let point = list.head;
-    let rest = list.tail;
-    let _pipe = fold2(rest, point, (max5, point2) => {
-      return greater(max5, point2, compare4);
-    });
-    return new Ok(_pipe);
-  }
-}
-function smaller(a, b, compare4) {
-  let $ = compare4(a, b);
-  if ($ instanceof Lt) {
-    return a;
-  } else if ($ instanceof Eq) {
-    return a;
-  } else {
-    return b;
-  }
-}
-function find_min(list, compare4) {
-  if (list instanceof Empty) {
-    return new Error(undefined);
-  } else {
-    let point = list.head;
-    let rest = list.tail;
-    let _pipe = fold2(rest, point, (min2, point2) => {
-      return smaller(min2, point2, compare4);
-    });
-    return new Ok(_pipe);
-  }
-}
-function min_max_loop(loop$compare, loop$list, loop$min, loop$max) {
-  while (true) {
-    let compare4 = loop$compare;
-    let list = loop$list;
-    let min2 = loop$min;
-    let max5 = loop$max;
-    if (list instanceof Empty) {
-      return [min2, max5];
-    } else {
-      let first2 = list.head;
-      let rest = list.tail;
-      let min$1 = smaller(min2, first2, compare4);
-      let max$1 = greater(max5, first2, compare4);
-      loop$compare = compare4;
-      loop$list = rest;
-      loop$min = min$1;
-      loop$max = max$1;
-    }
-  }
-}
-function find_min_max(list, compare4) {
-  if (list instanceof Empty) {
-    return new Error(undefined);
-  } else {
-    let point = list.head;
-    let rest = list.tail;
-    return new Ok(min_max_loop(compare4, rest, point, point));
-  }
-}
-function infer_range(min2, max5, compare4, points) {
-  if (min2 instanceof Some) {
-    if (max5 instanceof Some) {
-      let min$1 = min2[0];
-      let max$1 = max5[0];
-      return new Ok([new Fixed(min$1), new Fixed(max$1)]);
-    } else {
-      let min$1 = min2[0];
-      return try$(find_max(points, compare4), (max6) => {
-        return new Ok([new Fixed(min$1), new Negotiable(max6)]);
-      });
-    }
-  } else if (max5 instanceof Some) {
-    let max$1 = max5[0];
-    return try$(find_min(points, compare4), (min3) => {
-      return new Ok([new Negotiable(min3), new Fixed(max$1)]);
-    });
-  } else {
-    return try$(find_min_max(points, compare4), (_use0) => {
-      let min$1 = _use0[0];
-      let max$1 = _use0[1];
-      return new Ok([new Negotiable(min$1), new Negotiable(max$1)]);
-    });
-  }
-}
-function generate_ticks(axis, points) {
-  if (axis instanceof NonCategorical) {
-    let min$1 = axis.min;
-    let max$1 = axis.max;
-    let ticks$1 = axis.ticks;
-    let to_float = axis.to_float;
-    let compare4 = axis.compare;
-    let infer_ticks$1 = axis.infer_ticks;
-    return map4(infer_range(min$1, max$1, compare4, points), (_use0) => {
-      let min$2 = _use0[0];
-      let max$2 = _use0[1];
-      if (ticks$1 instanceof Some) {
-        let $ = ticks$1[0];
-        if ($ instanceof InferContinuousTicks) {
-          let preferred_count = $.preferred_count;
-          let $1 = infer_ticks$1(preferred_count, min$2, max$2);
-          let values2 = $1[0];
-          let min$3 = $1[1];
-          let max$3 = $1[2];
-          return new NonCategoricalTicks(values2, to_float, min$3, max$3);
-        } else {
-          let next = $.next;
-          let min$3 = min$2.value;
-          let max$3 = max$2.value;
-          let values2 = generate(min$3, max$3, next, compare4);
-          return new NonCategoricalTicks(values2, to_float, min$3, max$3);
-        }
-      } else {
-        return new NonCategoricalTicks(List$Empty$const, to_float, min$2.value, max$2.value);
-      }
-    });
-  } else {
-    let values2 = axis.values;
-    if (values2 instanceof InferCategoricalValues) {
-      return new Ok(new CategoricalTicks(reverse(unique(points))));
-    } else {
-      let values$1 = values2.values;
-      return new Ok(new CategoricalTicks(values$1));
-    }
-  }
-}
-function labelling_function(axis, ticks) {
-  if (axis instanceof NonCategorical) {
-    let $ = axis.label;
-    if ($ instanceof Some) {
-      let label = $[0];
-      let $1 = ticks.values;
-      if ($1 instanceof Empty) {
-        return Option$None$const;
-      } else {
-        let $2 = $1.tail;
-        if ($2 instanceof Empty) {
-          let a = $1.head;
-          return new Some(label(a, a));
-        } else {
-          let $3 = $2.tail;
-          if ($3 instanceof Empty) {
-            let a = $1.head;
-            let b = $2.head;
-            return new Some(label(a, b));
-          } else {
-            let a = $2.head;
-            let b = $3.head;
-            return new Some(label(a, b));
-          }
-        }
-      }
-    } else {
-      return Option$None$const;
-    }
-  } else {
-    let $ = axis.label;
-    if ($ instanceof Some) {
-      let label = $[0];
-      return new Some(label);
-    } else {
-      return Option$None$const;
-    }
-  }
-}
-function linear_scale(to_float, min2, max5, min_output, max_output) {
-  let min$1 = to_float(min2);
-  let max$1 = to_float(max5);
-  return (x) => {
-    return min_output + divideFloat((to_float(x) - min$1) * (max_output - min_output), max$1 - min$1);
-  };
-}
-function ruler(ticks, min_output, max_output) {
-  if (ticks instanceof NonCategoricalTicks) {
-    let to_float = ticks.to_float;
-    let min$1 = ticks.min;
-    let max$1 = ticks.max;
-    let place_point = linear_scale(to_float, min$1, max$1, min_output, max_output);
-    let _block;
-    let $ = min_output < max_output;
-    if ($) {
-      _block = (value) => {
-        let result = place_point(value);
-        return [result - 5, result + 5];
-      };
-    } else {
-      _block = (value) => {
-        let result = place_point(value);
-        return [result + 5, result - 5];
-      };
-    }
-    let place_bar = _block;
-    return new Ruler(place_point, place_point, place_bar, 10);
-  } else {
-    let values2 = ticks.values;
-    let space = max_output - min_output;
-    let step = divideFloat(space, identity(length(values2)));
-    let _block;
-    {
-      let acc = [min_output, make()];
-      _block = fold2(values2, acc, (_use0, value) => {
-        let bin_start = _use0[0];
-        let bins = _use0[1];
-        let bin_end = bin_start + step;
-        let bins$1 = insert(bins, value, [bin_start, bin_end]);
-        return [bin_end, bins$1];
-      });
-    }
-    let $ = _block;
-    let value_to_bin = $[1];
-    let padding = step / 10;
-    return new Ruler((value) => {
-      let $1 = get(value_to_bin, value);
-      if ($1 instanceof Ok) {
-        let start = $1[0][0];
-        let end = $1[0][1];
-        return (start + end) / 2;
-      } else {
-        return 0;
-      }
-    }, (value) => {
-      let $1 = get(value_to_bin, value);
-      if ($1 instanceof Ok) {
-        let start = $1[0][0];
-        return start;
-      } else {
-        return 0;
-      }
-    }, (value) => {
-      let $1 = get(value_to_bin, value);
-      if ($1 instanceof Ok) {
-        let min$1 = $1[0][0];
-        let max$1 = $1[0][1];
-        return [min$1 + padding, max$1 - padding];
-      } else {
-        return [0, 0];
-      }
-    }, step);
-  }
-}
-function has_labels(axis) {
-  if (axis instanceof NonCategorical) {
-    if (axis.label instanceof Some) {
-      return true;
-    } else {
-      return false;
-    }
-  } else if (axis.label instanceof Some) {
-    return true;
-  } else {
-    return false;
-  }
-}
-function is_categorical(axis) {
-  if (axis instanceof NonCategorical) {
-    return false;
-  } else {
-    return true;
-  }
-}
-function internal_labels_gutter(axis) {
-  return axis.labels_gutter;
+// build/dev/javascript/gleam_stdlib/gleam/function.mjs
+function identity3(x) {
+  return x;
 }
 // build/dev/javascript/gleam_json/gleam_json_ffi.mjs
 function identity4(x) {
@@ -2756,7 +2144,7 @@ function singleton_list(item) {
 var GT = /* @__PURE__ */ Order$Gt();
 var LT = /* @__PURE__ */ Order$Lt();
 var EQ = /* @__PURE__ */ Order$Eq();
-function compare4(a, b) {
+function compare3(a, b) {
   if (a.name === b.name) {
     return EQ;
   } else if (a.name < b.name) {
@@ -2926,7 +2314,7 @@ function prepare(attributes) {
   } else {
     let _pipe = attributes;
     let _pipe$1 = sort(_pipe, (a, b) => {
-      return compare4(b, a);
+      return compare3(b, a);
     });
     return merge(_pipe$1, empty_list);
   }
@@ -2965,27 +2353,89 @@ function disabled(is_disabled) {
   return boolean_attribute("disabled", is_disabled);
 }
 
+// build/dev/javascript/lustre/lustre/effect.mjs
+class Effect extends CustomType {
+  constructor(synchronous, before_paint, after_paint) {
+    super();
+    this.synchronous = synchronous;
+    this.before_paint = before_paint;
+    this.after_paint = after_paint;
+  }
+}
+
+class Actions extends CustomType {
+  constructor(dispatch, emit, select, root, provide, subscribe, unsubscribe) {
+    super();
+    this.dispatch = dispatch;
+    this.emit = emit;
+    this.select = select;
+    this.root = root;
+    this.provide = provide;
+    this.subscribe = subscribe;
+    this.unsubscribe = unsubscribe;
+  }
+}
+var empty = /* @__PURE__ */ new Effect(empty_list, empty_list, empty_list);
+function none2() {
+  return empty;
+}
+function from(effect) {
+  let task = (actions) => {
+    let dispatch = actions.dispatch;
+    return effect(dispatch);
+  };
+  return new Effect(singleton_list(task), empty.before_paint, empty.after_paint);
+}
+function do_comap_select(_, _1, _2) {
+  return;
+}
+function do_comap_actions(actions, f) {
+  return new Actions((message) => {
+    return actions.dispatch(f(message));
+  }, actions.emit, (selector) => {
+    return do_comap_select(actions, selector, f);
+  }, actions.root, actions.provide, (name, decoder) => {
+    return actions.subscribe(name, map3(decoder, f));
+  }, actions.unsubscribe);
+}
+function do_map(effects, f) {
+  return map2(effects, (effect) => {
+    return (actions) => {
+      return effect(do_comap_actions(actions, f));
+    };
+  });
+}
+function map5(effect, f) {
+  return new Effect(do_map(effect.synchronous, f), do_map(effect.before_paint, f), do_map(effect.after_paint, f));
+}
+function perform(effect, dispatch, emit, select, root, provide, subscribe, unsubscribe) {
+  let actions = new Actions(dispatch, emit, select, root, provide, subscribe, unsubscribe);
+  return each(effect.synchronous, (run2) => {
+    return run2(actions);
+  });
+}
+
 // build/dev/javascript/lustre/lustre/internals/mutable_map.ffi.mjs
 function empty2() {
   return null;
 }
-function get2(map5, key) {
-  return map5?.get(key);
+function get2(map6, key) {
+  return map6?.get(key);
 }
-function get_or_compute(map5, key, compute) {
-  return map5?.get(key) ?? compute();
+function get_or_compute(map6, key, compute) {
+  return map6?.get(key) ?? compute();
 }
-function has_key(map5, key) {
-  return map5 && map5.has(key);
+function has_key(map6, key) {
+  return map6 && map6.has(key);
 }
-function insert2(map5, key, value) {
-  map5 ??= new Map;
-  map5.set(key, value);
-  return map5;
+function insert2(map6, key, value) {
+  map6 ??= new Map;
+  map6.set(key, value);
+  return map6;
 }
-function remove(map5, key) {
-  map5?.delete(key);
-  return map5;
+function remove(map6, key) {
+  map6?.delete(key);
+  return map6;
 }
 
 // build/dev/javascript/lustre/lustre/internals/ref.ffi.mjs
@@ -3138,10 +2588,7 @@ function is_void_html_element(tag, namespace) {
 function text(key, content) {
   return new Text(text_kind, key, content);
 }
-function unsafe_inner_html(key, namespace, tag, attributes, inner_html) {
-  return new UnsafeInnerHtml(unsafe_inner_html_kind, key, namespace, tag, prepare(attributes), inner_html);
-}
-function map5(element2, mapper) {
+function map6(element2, mapper) {
   if (element2 instanceof Map2) {
     let child_mapper = element2.mapper;
     return new Map2(map_kind, element2.key, (handler) => {
@@ -3203,14 +2650,11 @@ function namespaced(namespace, tag, attributes, children) {
 function text2(content) {
   return text("", content);
 }
-function none2() {
+function none3() {
   return text("", "");
 }
 function fragment2(children) {
   return fragment("", children, empty2());
-}
-function unsafe_raw_html(namespace, tag, attributes, inner_html) {
-  return unsafe_inner_html("", namespace, tag, attributes, inner_html);
 }
 function memo2(dependencies, view) {
   return memo("", dependencies, view);
@@ -3218,16 +2662,13 @@ function memo2(dependencies, view) {
 function ref(value) {
   return identity3(value);
 }
-function map6(element3, f) {
-  return map5(element3, f);
+function map7(element3, f) {
+  return map6(element3, f);
 }
 
 // build/dev/javascript/lustre/lustre/element/html.mjs
 function text3(content) {
   return text2(content);
-}
-function style2(attrs, css) {
-  return unsafe_raw_html("", "style", attrs, css);
 }
 function h3(attrs, children) {
   return element2("h3", attrs, children);
@@ -3251,903 +2692,12 @@ function textarea(attrs, content) {
   return element2("textarea", prepend(property2("value", string2(content)), attrs), prepend(text2(content), List$Empty$const));
 }
 
-// build/dev/javascript/lustre/lustre/element/svg.mjs
-var namespace = "http://www.w3.org/2000/svg";
-function circle(attrs) {
-  return namespaced(namespace, "circle", attrs, empty_list);
-}
-function line(attrs) {
-  return namespaced(namespace, "line", attrs, empty_list);
-}
-function rect(attrs) {
-  return namespaced(namespace, "rect", attrs, empty_list);
-}
-function g(attrs, children) {
-  return namespaced(namespace, "g", attrs, children);
-}
-function path(attrs) {
-  return namespaced(namespace, "path", attrs, empty_list);
-}
-function text4(attrs, content) {
-  return namespaced(namespace, "text", attrs, prepend(text2(content), List$Empty$const));
-}
-
-// build/dev/javascript/gerbil/gerbil/internal/svg_attribute.mjs
-function view_box(x0, y0, width, height) {
-  return attribute2("viewBox", float_to_string(x0) + " " + float_to_string(y0) + " " + float_to_string(width) + " " + float_to_string(height));
-}
-function x1(value) {
-  return attribute2("x1", float_to_string(value));
-}
-function y1(value) {
-  return attribute2("y1", float_to_string(value));
-}
-function x2(value) {
-  return attribute2("x2", float_to_string(value));
-}
-function y2(value) {
-  return attribute2("y2", float_to_string(value));
-}
-function stroke(colour) {
-  return attribute2("stroke", colour);
-}
-function stroke_width(value) {
-  return attribute2("stroke-width", value);
-}
-function x(position) {
-  return attribute2("x", float_to_string(position));
-}
-function y(position) {
-  return attribute2("y", float_to_string(position));
-}
-function text_anchor(value) {
-  return attribute2("text-anchor", value);
-}
-function dominant_baseline(baseline) {
-  return attribute2("dominant-baseline", baseline);
-}
-function cx(cx2) {
-  return attribute2("cx", float_to_string(cx2));
-}
-function cy(cy2) {
-  return attribute2("cy", float_to_string(cy2));
-}
-function r(radius) {
-  return attribute2("r", float_to_string(radius));
-}
-function d(value) {
-  return attribute2("d", value);
-}
-function fill(fill2) {
-  return attribute2("fill", fill2);
-}
-function stroke_dasharray(list2) {
-  return attribute2("stroke-dasharray", (() => {
-    let _pipe = map2(list2, to_string);
-    return join(_pipe, " ");
-  })());
-}
-function stroke_linecap(value) {
-  return attribute2("stroke-linecap", value);
-}
-function font_size(size3) {
-  return attribute2("font-size", float_to_string(size3));
-}
-function width(width2) {
-  return attribute2("width", float_to_string(width2));
-}
-function height(height2) {
-  return attribute2("height", float_to_string(height2));
-}
-
-// build/dev/javascript/gerbil/gerbil/chart.mjs
-class Chart extends CustomType {
-  constructor(x3, y3, plots, width2, height2) {
-    super();
-    this.x = x3;
-    this.y = y3;
-    this.plots = plots;
-    this.width = width2;
-    this.height = height2;
-  }
-}
-
-class Points extends CustomType {
-  constructor(attributes, points) {
-    super();
-    this.attributes = attributes;
-    this.points = points;
-  }
-}
-
-class Line extends CustomType {
-  constructor(attributes, points) {
-    super();
-    this.attributes = attributes;
-    this.points = points;
-  }
-}
-
-class VerticalBars extends CustomType {
-  constructor(attributes, bars) {
-    super();
-    this.attributes = attributes;
-    this.bars = bars;
-  }
-}
-
-class HorizontalBars extends CustomType {
-  constructor(attributes, bars) {
-    super();
-    this.attributes = attributes;
-    this.bars = bars;
-  }
-}
-
-class VerticalBand extends CustomType {
-  constructor(attributes, from, to) {
-    super();
-    this.attributes = attributes;
-    this.from = from;
-    this.to = to;
-  }
-}
-class Bar extends CustomType {
-  constructor(category, start, end, attributes) {
-    super();
-    this.category = category;
-    this.start = start;
-    this.end = end;
-    this.attributes = attributes;
-  }
-}
-class Sizes extends CustomType {
-  constructor(chart, ticks, font, y_labels, x_labels) {
-    super();
-    this.chart = chart;
-    this.ticks = ticks;
-    this.font = font;
-    this.y_labels = y_labels;
-    this.x_labels = x_labels;
-  }
-}
-
-class Box extends CustomType {
-  constructor(top, right, bottom, left) {
-    super();
-    this.top = top;
-    this.right = right;
-    this.bottom = bottom;
-    this.left = left;
-  }
-}
-
-class YLabels extends CustomType {
-  constructor(x3) {
-    super();
-    this.x = x3;
-  }
-}
-
-class XLabels extends CustomType {
-  constructor(y3) {
-    super();
-    this.y = y3;
-  }
-}
-var label_colour = "var(--label-colour, #b5b5b5)";
-var plot_colour = "var(--plot-colour, #fe2865)";
-var horizontal_band_plot_class = "band";
-var vertical_band_plot_class = "band";
-var point_class = "point";
-var points_plot_class = "points";
-var line_plot_class = "line";
-var bar_height_css_variable = "--bar-height";
-var bar_width_css_variable = "--bar-width";
-var vertical_bar_class = "bar";
-var vertical_bars_plot_class = "bars";
-var horizontal_bar_class = "bar";
-var horizontal_bars_plot_class = "bars";
-var y_tick_element_class = "tick y";
-var y_tick_colour = "var(--y-tick-colour, #eaeaea)";
-var y_label_element_class = "label y";
-var x_tick_element_class = "tick x";
-var x_tick_colour = "var(--x-tick-colour, #dddddd)";
-var x_label_element_class = "label x";
-var tick_overshoot = 8;
-var font = 13;
-var x_label_margin = 6;
-var y_label_margin = 6;
-function new$2(x3, y3) {
-  return new Chart(x3, y3, List$Empty$const, 500, 250);
-}
-function add4(chart, plot) {
-  return new Chart(chart.x, chart.y, prepend(plot, chart.plots), chart.width, chart.height);
-}
-function vertical_bars(attributes, bars) {
-  return new VerticalBars(attributes, bars);
-}
-function bar(category, start, end, attributes) {
-  return new Bar(category, start, end, attributes);
-}
-function y_labels_element(sizes, labels) {
-  return g(prepend(fill(label_colour), prepend(font_size(sizes.font), prepend(text_anchor("end"), prepend(style("font-variant-numeric", "tabular-nums"), List$Empty$const)))), labels);
-}
-function x_labels_element(sizes, labels) {
-  return g(prepend(fill(label_colour), prepend(font_size(sizes.font), prepend(text_anchor("middle"), prepend(style("font-variant-numeric", "tabular-nums"), List$Empty$const)))), labels);
-}
-function horizontal_band_element(attributes, from, to, ruler_y, sizes) {
-  let _block;
-  if (from instanceof Some) {
-    let from$1 = from[0];
-    _block = ruler_y.place_point(from$1);
-  } else {
-    _block = sizes.chart.bottom;
-  }
-  let bottom = _block;
-  let _block$1;
-  if (to instanceof Some) {
-    let to$1 = to[0];
-    _block$1 = ruler_y.place_point(to$1);
-  } else {
-    _block$1 = sizes.ticks.top;
-  }
-  let top = _block$1;
-  return g(prepend(class$(horizontal_band_plot_class), attributes), prepend(rect(prepend(y(min(bottom, top)), prepend(x(sizes.ticks.left), prepend(attribute2("opacity", "0.15"), prepend(fill(plot_colour), prepend(height(absolute_value(top - bottom)), prepend(width(sizes.ticks.right - sizes.ticks.left), List$Empty$const))))))), prepend((() => {
-    if (to instanceof Some) {
-      return line(prepend(x1(sizes.ticks.left), prepend(y1(top), prepend(x2(sizes.ticks.right), prepend(y2(top), prepend(stroke(plot_colour), prepend(stroke_width("1.5px"), prepend(stroke_linecap("round"), prepend(stroke_dasharray(prepend(4, List$Empty$const)), prepend(fill("none"), List$Empty$const))))))))));
-    } else {
-      return none2();
-    }
-  })(), prepend((() => {
-    if (from instanceof Some) {
-      return line(prepend(x1(sizes.ticks.left), prepend(y1(bottom), prepend(x2(sizes.ticks.right), prepend(y2(bottom), prepend(stroke(plot_colour), prepend(stroke_width("1.5px"), prepend(stroke_linecap("round"), prepend(stroke_dasharray(prepend(4, List$Empty$const)), prepend(fill("none"), List$Empty$const))))))))));
-    } else {
-      return none2();
-    }
-  })(), List$Empty$const))));
-}
-function vertical_band_element(attributes, from, to, ruler_x, sizes) {
-  let _block;
-  if (from instanceof Some) {
-    let from$1 = from[0];
-    _block = ruler_x.place_point(from$1);
-  } else {
-    _block = sizes.ticks.left;
-  }
-  let left = _block;
-  let _block$1;
-  if (to instanceof Some) {
-    let to$1 = to[0];
-    _block$1 = ruler_x.place_point(to$1);
-  } else {
-    _block$1 = sizes.ticks.right;
-  }
-  let right = _block$1;
-  return g(prepend(class$(vertical_band_plot_class), attributes), prepend(rect(prepend(x(min(left, right)), prepend(y(sizes.ticks.top), prepend(attribute2("opacity", "0.15"), prepend(fill(plot_colour), prepend(width(absolute_value(right - left)), prepend(height(absolute_value(sizes.chart.bottom - sizes.ticks.top)), List$Empty$const))))))), prepend((() => {
-    if (to instanceof Some) {
-      return line(prepend(x1(right), prepend(y1(sizes.ticks.top), prepend(x2(right), prepend(y2(sizes.chart.bottom), prepend(stroke(plot_colour), prepend(stroke_width("1.5px"), prepend(stroke_linecap("round"), prepend(stroke_dasharray(prepend(4, List$Empty$const)), prepend(fill("none"), List$Empty$const))))))))));
-    } else {
-      return none2();
-    }
-  })(), prepend((() => {
-    if (from instanceof Some) {
-      return line(prepend(x1(left), prepend(y1(sizes.ticks.top), prepend(x2(left), prepend(y2(sizes.chart.bottom), prepend(stroke(plot_colour), prepend(stroke_width("1.5px"), prepend(stroke_linecap("round"), prepend(stroke_dasharray(prepend(4, List$Empty$const)), prepend(fill("none"), List$Empty$const))))))))));
-    } else {
-      return none2();
-    }
-  })(), List$Empty$const))));
-}
-function points_element(attributes, points, ruler_x, ruler_y) {
-  return g(prepend(class$(points_plot_class), attributes), map2(points, (point) => {
-    let x3 = point.x;
-    let y3 = point.y;
-    let attributes$1 = point.attributes;
-    return circle(prepend(class$(point_class), prepend(cx(ruler_x.place_point(x3)), prepend(cy(ruler_y.place_point(y3)), prepend(fill("white"), prepend(stroke(plot_colour), prepend(stroke_width("2px"), prepend(r(3), attributes$1))))))));
-  }));
-}
-function line_element(attributes, points, ruler_x, ruler_y) {
-  if (points instanceof Empty) {
-    return none2();
-  } else {
-    let first2 = points.head;
-    let rest = points.tail;
-    let point_to_string = (point) => {
-      let x3 = point.x;
-      let y3 = point.y;
-      let x$1 = ruler_x.place_point(x3);
-      let y$1 = ruler_y.place_point(y3);
-      return float_to_string(x$1) + " " + float_to_string(y$1);
-    };
-    let path2 = fold2(rest, "M " + point_to_string(first2), (path3, point) => {
-      return path3 + " L " + point_to_string(point);
-    });
-    return path(prepend(class$(line_plot_class), prepend(stroke(plot_colour), prepend(stroke_width("2px"), prepend(stroke_linecap("round"), prepend(fill("none"), prepend(d(path2), attributes)))))));
-  }
-}
-function vertical_bars_element(attributes, bars, ruler_x, ruler_y) {
-  return g(prepend(class$(vertical_bars_plot_class), attributes), map2(bars, (bar2) => {
-    let category = bar2.category;
-    let start = bar2.start;
-    let end = bar2.end;
-    let attributes$1 = bar2.attributes;
-    let $ = ruler_x.place_bar(category);
-    let bar_start = $[0];
-    let bar_end = $[1];
-    let y_start = ruler_y.place_point(end);
-    let y_end = ruler_y.place_point(start);
-    let height2 = absolute_value(y_end - y_start);
-    let width2 = bar_end - bar_start;
-    return rect(prepend(class$(vertical_bar_class), prepend(x(bar_start), prepend(y(min(y_start, y_end)), prepend(fill(plot_colour), prepend(width(width2), prepend(height(height2), prepend(attribute2("rx", "5"), prepend(style(bar_width_css_variable, float_to_string(width2) + "px"), prepend(style(bar_height_css_variable, float_to_string(height2) + "px"), attributes$1))))))))));
-  }));
-}
-function horizontal_bars_element(attributes, bars, ruler_x, ruler_y) {
-  return g(prepend(class$(horizontal_bars_plot_class), attributes), map2(bars, (bar2) => {
-    let category = bar2.category;
-    let start = bar2.start;
-    let end = bar2.end;
-    let attributes$1 = bar2.attributes;
-    let $ = ruler_y.place_bar(category);
-    let bar_start = $[0];
-    let bar_end = $[1];
-    let x_start = ruler_x.place_point(start);
-    let x_end = ruler_x.place_point(end);
-    let height2 = absolute_value(bar_start - bar_end);
-    let width2 = x_end - x_start;
-    return rect(prepend(class$(horizontal_bar_class), prepend(y(bar_end), prepend(x(x_start), prepend(fill(plot_colour), prepend(height(height2), prepend(width(width2), prepend(style(bar_width_css_variable, float_to_string(width2) + "px"), prepend(style(bar_height_css_variable, float_to_string(height2) + "px"), prepend(attribute2("rx", "5"), attributes$1))))))))));
-  }));
-}
-function plot_element(plot, ruler_x, ruler_y, sizes) {
-  if (plot instanceof Points) {
-    let attributes = plot.attributes;
-    let points$1 = plot.points;
-    return points_element(attributes, points$1, ruler_x, ruler_y);
-  } else if (plot instanceof Line) {
-    let attributes = plot.attributes;
-    let points$1 = plot.points;
-    return line_element(attributes, points$1, ruler_x, ruler_y);
-  } else if (plot instanceof VerticalBars) {
-    let attributes = plot.attributes;
-    let bars = plot.bars;
-    return vertical_bars_element(attributes, bars, ruler_x, ruler_y);
-  } else if (plot instanceof HorizontalBars) {
-    let attributes = plot.attributes;
-    let bars = plot.bars;
-    return horizontal_bars_element(attributes, bars, ruler_x, ruler_y);
-  } else if (plot instanceof VerticalBand) {
-    let attributes = plot.attributes;
-    let from = plot.from;
-    let to = plot.to;
-    return vertical_band_element(attributes, from, to, ruler_x, sizes);
-  } else {
-    let attributes = plot.attributes;
-    let from = plot.from;
-    let to = plot.to;
-    return horizontal_band_element(attributes, from, to, ruler_y, sizes);
-  }
-}
-function reverse_map_loop(loop$list, loop$fun, loop$acc) {
-  while (true) {
-    let list2 = loop$list;
-    let fun = loop$fun;
-    let acc = loop$acc;
-    if (list2 instanceof Empty) {
-      return acc;
-    } else {
-      let first2 = list2.head;
-      let rest = list2.tail;
-      loop$list = rest;
-      loop$fun = fun;
-      loop$acc = prepend(fun(first2), acc);
-    }
-  }
-}
-function reverse_map(list2, fun) {
-  return reverse_map_loop(list2, fun, List$Empty$const);
-}
-function y_tick_element(y3, sizes) {
-  return line(prepend(class$(y_tick_element_class), prepend(x1(sizes.ticks.left), prepend(y1(y3), prepend(x2(sizes.ticks.right), prepend(y2(y3), List$Empty$const))))));
-}
-function y_ticks_element(ticks) {
-  return g(prepend(stroke_linecap("round"), prepend(stroke(y_tick_colour), List$Empty$const)), ticks);
-}
-function y_label_element(y3, label, sizes) {
-  return text4(prepend(class$(y_label_element_class), prepend(x(sizes.y_labels.x), prepend(y(y3), prepend(dominant_baseline("middle"), List$Empty$const)))), label);
-}
-function map_together_loop(loop$xs, loop$ys, loop$mapper, loop$bs, loop$cs) {
-  while (true) {
-    let xs = loop$xs;
-    let ys = loop$ys;
-    let mapper = loop$mapper;
-    let bs = loop$bs;
-    let cs = loop$cs;
-    if (xs instanceof Empty) {
-      return [reverse(bs), reverse(cs)];
-    } else if (ys instanceof Empty) {
-      return [reverse(bs), reverse(cs)];
-    } else {
-      let x3 = xs.head;
-      let xs$1 = xs.tail;
-      let y3 = ys.head;
-      let ys$1 = ys.tail;
-      let $ = mapper(x3, y3);
-      let b = $[0];
-      let c = $[1];
-      loop$xs = xs$1;
-      loop$ys = ys$1;
-      loop$mapper = mapper;
-      loop$bs = prepend(b, bs);
-      loop$cs = prepend(c, cs);
-    }
-  }
-}
-function map_together(one, other, mapper) {
-  return map_together_loop(one, other, mapper, List$Empty$const, List$Empty$const);
-}
-function x_tick_element(x3, sizes) {
-  return line(prepend(class$(x_tick_element_class), prepend(x1(x3), prepend(y1(sizes.ticks.top), prepend(x2(x3), prepend(y2(sizes.ticks.bottom), List$Empty$const))))));
-}
-function x_ticks_element(ticks) {
-  return g(prepend(stroke_linecap("round"), prepend(stroke_dasharray(prepend(2, prepend(3, List$Empty$const))), prepend(stroke(x_tick_colour), List$Empty$const))), ticks);
-}
-function x_label_element(x3, label, sizes) {
-  return text4(prepend(class$(x_label_element_class), prepend(x(x3), prepend(y(sizes.x_labels.y), prepend(dominant_baseline("hanging"), List$Empty$const)))), label);
-}
-function entirely_numeric(loop$label) {
-  while (true) {
-    let label = loop$label;
-    let $ = label.charCodeAt(0);
-    if ($ === 45) {
-      let rest = label.slice(1);
-      loop$label = rest;
-    } else if ($ === 46) {
-      let rest = label.slice(1);
-      loop$label = rest;
-    } else if ($ === 58) {
-      let rest = label.slice(1);
-      loop$label = rest;
-    } else if ($ === 43) {
-      let rest = label.slice(1);
-      loop$label = rest;
-    } else if ($ === 48) {
-      let rest = label.slice(1);
-      loop$label = rest;
-    } else if ($ === 49) {
-      let rest = label.slice(1);
-      loop$label = rest;
-    } else if ($ === 50) {
-      let rest = label.slice(1);
-      loop$label = rest;
-    } else if ($ === 51) {
-      let rest = label.slice(1);
-      loop$label = rest;
-    } else if ($ === 52) {
-      let rest = label.slice(1);
-      loop$label = rest;
-    } else if ($ === 53) {
-      let rest = label.slice(1);
-      loop$label = rest;
-    } else if ($ === 54) {
-      let rest = label.slice(1);
-      loop$label = rest;
-    } else if ($ === 55) {
-      let rest = label.slice(1);
-      loop$label = rest;
-    } else if ($ === 56) {
-      let rest = label.slice(1);
-      loop$label = rest;
-    } else if ($ === 57) {
-      let rest = label.slice(1);
-      loop$label = rest;
-    } else if (label === "") {
-      return true;
-    } else {
-      return false;
-    }
-  }
-}
-function guess_label_length(label, font2) {
-  let $ = entirely_numeric(label);
-  if ($) {
-    return identity(byte_size(label)) * font2;
-  } else {
-    return identity(byte_size(label)) * font2 * 0.5;
-  }
-}
-function sizes(longest_y_label, first_x_label, last_x_label, x3, y3, chart) {
-  let width2 = identity(chart.width);
-  let height2 = identity(chart.height);
-  let x_labels = has_labels(x3);
-  let y_categorical = is_categorical(y3);
-  let x_categorical = is_categorical(x3);
-  let y_labels = has_labels(y3);
-  let _block;
-  let $ = internal_labels_gutter(y3);
-  if ($ instanceof Some) {
-    let gutter = $[0];
-    _block = identity(gutter);
-  } else {
-    if (x_categorical) {
-      _block = guess_label_length(longest_y_label, font);
-    } else {
-      let y_label_length = guess_label_length(longest_y_label, font);
-      let x_label_length = guess_label_length(first_x_label, font);
-      let overflow_to_the_left = x_label_length / 2 - tick_overshoot;
-      _block = max3(overflow_to_the_left, y_label_length);
-    }
-  }
-  let y_labels_gutter = _block;
-  let _block$1;
-  if (y_labels) {
-    _block$1 = y_labels_gutter + y_label_margin + tick_overshoot;
-  } else {
-    _block$1 = tick_overshoot;
-  }
-  let chart_left = _block$1;
-  let _block$2;
-  let $1 = internal_labels_gutter(x3);
-  if ($1 instanceof Some) {
-    let gutter = $1[0];
-    _block$2 = identity(gutter);
-  } else {
-    _block$2 = font * 1.6;
-  }
-  let x_labels_gutter = _block$2;
-  let _block$3;
-  if (x_labels) {
-    _block$3 = height2 - max3(x_labels_gutter + x_label_margin, tick_overshoot);
-  } else {
-    _block$3 = height2 - tick_overshoot;
-  }
-  let chart_bottom = _block$3;
-  let chart_top = tick_overshoot;
-  let _block$4;
-  let $2 = !x_labels || x_categorical;
-  if ($2) {
-    _block$4 = width2 - tick_overshoot;
-  } else {
-    let label_size = guess_label_length(last_x_label, font);
-    _block$4 = width2 - max3(tick_overshoot, label_size / 2);
-  }
-  let chart_right = _block$4;
-  let _block$5;
-  if (y_categorical) {
-    _block$5 = chart_left - y_label_margin - tick_overshoot;
-  } else {
-    _block$5 = chart_left - y_label_margin - tick_overshoot;
-  }
-  let y_labels_x = _block$5;
-  let _block$6;
-  if (x_categorical) {
-    _block$6 = chart_bottom + x_label_margin + tick_overshoot;
-  } else {
-    _block$6 = chart_bottom + x_label_margin + tick_overshoot;
-  }
-  let x_labels_y = _block$6;
-  return new Sizes(new Box(chart_top, chart_right, chart_bottom, chart_left), new Box(chart_top - tick_overshoot, chart_right + tick_overshoot, chart_bottom + tick_overshoot, chart_left - tick_overshoot), font, new YLabels(y_labels_x), new XLabels(x_labels_y));
-}
-function generate_y_labels(y_ticks, label_y) {
-  if (label_y instanceof Some) {
-    let label = label_y[0];
-    return map_fold(y_ticks.values, "", (longest, tick) => {
-      let string4 = label(tick);
-      let $ = byte_size(longest) > byte_size(string4);
-      if ($) {
-        return [longest, string4];
-      } else {
-        return [string4, string4];
-      }
-    });
-  } else {
-    return ["", List$Empty$const];
-  }
-}
-function generate_x_labels(x_ticks, label_x) {
-  if (label_x instanceof Some) {
-    let label = label_x[0];
-    return map_fold(x_ticks.values, "", (_, tick) => {
-      let string4 = label(tick);
-      return [string4, string4];
-    });
-  } else {
-    return ["", List$Empty$const];
-  }
-}
-function unwrap_or_empty_element(result, fun) {
-  if (result instanceof Ok) {
-    let value = result[0];
-    return fun(value);
-  } else {
-    return none2();
-  }
-}
-function unzip_plots(plots) {
-  return fold2(plots, [List$Empty$const, List$Empty$const], (acc, plot) => {
-    if (plot instanceof Points) {
-      let points$1 = plot.points;
-      return fold2(points$1, acc, (_use0, _use1) => {
-        let xs = _use0[0];
-        let ys = _use0[1];
-        let x3 = _use1.x;
-        let y3 = _use1.y;
-        return [prepend(x3, xs), prepend(y3, ys)];
-      });
-    } else if (plot instanceof Line) {
-      let points$1 = plot.points;
-      return fold2(points$1, acc, (_use0, _use1) => {
-        let xs = _use0[0];
-        let ys = _use0[1];
-        let x3 = _use1.x;
-        let y3 = _use1.y;
-        return [prepend(x3, xs), prepend(y3, ys)];
-      });
-    } else if (plot instanceof VerticalBars) {
-      let bars = plot.bars;
-      return fold2(bars, acc, (_use0, _use1) => {
-        let xs = _use0[0];
-        let ys = _use0[1];
-        let category = _use1.category;
-        let start = _use1.start;
-        let end = _use1.end;
-        return [
-          prepend(category, xs),
-          prepend(start, prepend(end, ys))
-        ];
-      });
-    } else if (plot instanceof HorizontalBars) {
-      let bars = plot.bars;
-      return fold2(reverse(bars), acc, (_use0, _use1) => {
-        let xs = _use0[0];
-        let ys = _use0[1];
-        let category = _use1.category;
-        let start = _use1.start;
-        let end = _use1.end;
-        return [
-          prepend(start, prepend(end, xs)),
-          prepend(category, ys)
-        ];
-      });
-    } else if (plot instanceof VerticalBand) {
-      let $ = plot.from;
-      if ($ instanceof Some) {
-        let $1 = plot.to;
-        if ($1 instanceof Some) {
-          let x12 = $[0];
-          let x22 = $1[0];
-          let xs = acc[0];
-          let ys = acc[1];
-          return [prepend(x12, prepend(x22, xs)), ys];
-        } else {
-          let x3 = $[0];
-          let xs = acc[0];
-          let ys = acc[1];
-          return [prepend(x3, xs), ys];
-        }
-      } else {
-        let $1 = plot.to;
-        if ($1 instanceof Some) {
-          let x3 = $1[0];
-          let xs = acc[0];
-          let ys = acc[1];
-          return [prepend(x3, xs), ys];
-        } else {
-          return acc;
-        }
-      }
-    } else {
-      let $ = plot.from;
-      if ($ instanceof Some) {
-        let $1 = plot.to;
-        if ($1 instanceof Some) {
-          let y12 = $[0];
-          let y22 = $1[0];
-          let xs = acc[0];
-          let ys = acc[1];
-          return [xs, prepend(y12, prepend(y22, ys))];
-        } else {
-          let y3 = $[0];
-          let xs = acc[0];
-          let ys = acc[1];
-          return [xs, prepend(y3, ys)];
-        }
-      } else {
-        let $1 = plot.to;
-        if ($1 instanceof Some) {
-          let y3 = $1[0];
-          let xs = acc[0];
-          let ys = acc[1];
-          return [xs, prepend(y3, ys)];
-        } else {
-          return acc;
-        }
-      }
-    }
-  });
-}
-function to_svg(chart) {
-  let x3 = chart.x;
-  let y3 = chart.y;
-  let plots = chart.plots;
-  let width2 = chart.width;
-  let height2 = chart.height;
-  let width$1 = identity(width2);
-  let height$1 = identity(height2);
-  let $ = unzip_plots(plots);
-  let xs = $[0];
-  let ys = $[1];
-  return unwrap_or_empty_element(generate_ticks(x3, xs), (x_ticks) => {
-    return unwrap_or_empty_element(generate_ticks(y3, ys), (y_ticks) => {
-      let label_x = labelling_function(x3, x_ticks);
-      let label_y = labelling_function(y3, y_ticks);
-      let $1 = generate_x_labels(x_ticks, label_x);
-      let last_x_label = $1[0];
-      let x_labels = $1[1];
-      let _block;
-      let _pipe = first(x_labels);
-      _block = unwrap(_pipe, "");
-      let first_x_label = _block;
-      let $2 = generate_y_labels(y_ticks, label_y);
-      let longest_y_label = $2[0];
-      let y_labels = $2[1];
-      let sizes$1 = sizes(longest_y_label, first_x_label, last_x_label, x3, y3, chart);
-      let ruler_x = ruler(x_ticks, sizes$1.chart.left, sizes$1.chart.right);
-      let ruler_y = ruler(y_ticks, sizes$1.chart.bottom, sizes$1.chart.top);
-      let $3 = map_together(x_labels, x_ticks.values, (label, tick) => {
-        let $42 = is_categorical(x3);
-        if ($42) {
-          let x$1 = ruler_x.place_tick(tick);
-          let label$1 = x_label_element(x$1 + ruler_x.bin_size / 2, label, sizes$1);
-          let tick$1 = x_tick_element(x$1, sizes$1);
-          return [label$1, tick$1];
-        } else {
-          let x$1 = ruler_x.place_tick(tick);
-          let label$1 = x_label_element(x$1, label, sizes$1);
-          let tick$1 = x_tick_element(x$1, sizes$1);
-          return [label$1, tick$1];
-        }
-      });
-      let x_labels$1 = $3[0];
-      let x_ticks$1 = $3[1];
-      let _block$1;
-      let $4 = is_categorical(x3) && has_labels(x3);
-      if ($4) {
-        _block$1 = x_ticks_element(prepend(fragment2(x_ticks$1), prepend(x_tick_element(sizes$1.chart.right, sizes$1), List$Empty$const)));
-      } else {
-        _block$1 = x_ticks_element(x_ticks$1);
-      }
-      let x_ticks$2 = _block$1;
-      let $5 = map_together(y_labels, y_ticks.values, (label, tick) => {
-        let $62 = is_categorical(y3);
-        if ($62) {
-          let y$1 = ruler_y.place_tick(tick);
-          let label$1 = y_label_element(y$1 + ruler_y.bin_size / 2, label, sizes$1);
-          let tick$1 = y_tick_element(y$1, sizes$1);
-          return [label$1, tick$1];
-        } else {
-          let y$1 = ruler_y.place_tick(tick);
-          let label$1 = y_label_element(y$1, label, sizes$1);
-          let tick$1 = y_tick_element(y$1, sizes$1);
-          return [label$1, tick$1];
-        }
-      });
-      let y_labels$1 = $5[0];
-      let y_ticks$1 = $5[1];
-      let _block$2;
-      let $6 = is_categorical(y3) && has_labels(y3);
-      if ($6) {
-        _block$2 = y_ticks_element(prepend(fragment2(y_ticks$1), prepend(y_tick_element(sizes$1.chart.top, sizes$1), List$Empty$const)));
-      } else {
-        _block$2 = y_ticks_element(y_ticks$1);
-      }
-      let y_ticks$2 = _block$2;
-      let plots$1 = reverse_map(plots, (_capture) => {
-        return plot_element(_capture, ruler_x, ruler_y, sizes$1);
-      });
-      return svg(prepend(view_box(0, 0, width$1, height$1), prepend(class$("gerbil"), List$Empty$const)), prepend(y_ticks$2, prepend(x_ticks$2, prepend(x_labels_element(sizes$1, x_labels$1), prepend(y_labels_element(sizes$1, y_labels$1), prepend(fragment2(plots$1), List$Empty$const))))));
-    });
-  });
-}
-// build/dev/javascript/gleam_erlang/gleam/erlang/process.mjs
-class Normal extends CustomType {
-}
-var ExitReason$Normal$const = new Normal;
-class Killed extends CustomType {
-}
-var ExitReason$Killed$const = new Killed;
-class Anything extends CustomType {
-}
-var AnythingSelectorTag$Anything$const = new Anything;
-
-class Process extends CustomType {
-}
-var ProcessMonitorFlag$Process$const = new Process;
-class TimerNotFound extends CustomType {
-}
-var Cancelled$TimerNotFound$const = new TimerNotFound;
-class Kill extends CustomType {
-}
-var KillFlag$Kill$const = new Kill;
-// build/dev/javascript/gleam_otp/gleam/otp/system.mjs
-class Running extends CustomType {
-}
-var Mode$Running$const = new Running;
-class Suspended extends CustomType {
-}
-var Mode$Suspended$const = new Suspended;
-class NoDebug extends CustomType {
-}
-var DebugOption$NoDebug$const = new NoDebug;
-
-// build/dev/javascript/gleam_otp/gleam/otp/actor.mjs
-class InitTimeout extends CustomType {
-}
-var StartError$InitTimeout$const = new InitTimeout;
-
-// build/dev/javascript/gleam_otp/gleam/otp/supervision.mjs
-class Permanent extends CustomType {
-}
-var Restart$Permanent$const = new Permanent;
-class Transient extends CustomType {
-}
-var Restart$Transient$const = new Transient;
-class Temporary extends CustomType {
-}
-var Restart$Temporary$const = new Temporary;
-class Supervisor extends CustomType {
-}
-var ChildType$Supervisor$const = new Supervisor;
-
-// build/dev/javascript/gleam_otp/gleam/otp/factory_supervisor.mjs
-class SimpleOneForOne extends CustomType {
-}
-var Strategy$SimpleOneForOne$const = new SimpleOneForOne;
-
-// build/dev/javascript/lustre/lustre/effect.mjs
-class Effect extends CustomType {
-  constructor(synchronous, before_paint, after_paint) {
-    super();
-    this.synchronous = synchronous;
-    this.before_paint = before_paint;
-    this.after_paint = after_paint;
-  }
-}
-
-class Actions extends CustomType {
-  constructor(dispatch, emit, select, root, provide, subscribe, unsubscribe) {
-    super();
-    this.dispatch = dispatch;
-    this.emit = emit;
-    this.select = select;
-    this.root = root;
-    this.provide = provide;
-    this.subscribe = subscribe;
-    this.unsubscribe = unsubscribe;
-  }
-}
-var empty3 = /* @__PURE__ */ new Effect(empty_list, empty_list, empty_list);
-function none3() {
-  return empty3;
-}
-function from(effect) {
-  let task = (actions) => {
-    let dispatch = actions.dispatch;
-    return effect(dispatch);
-  };
-  return new Effect(singleton_list(task), empty3.before_paint, empty3.after_paint);
-}
-function perform(effect, dispatch, emit, select, root, provide, subscribe, unsubscribe) {
-  let actions = new Actions(dispatch, emit, select, root, provide, subscribe, unsubscribe);
-  return each(effect.synchronous, (run2) => {
-    return run2(actions);
-  });
-}
-
 // build/dev/javascript/lustre/lustre/vdom/patch.mjs
 class Patch extends CustomType {
-  constructor(index2, path2, removed, changes, children) {
+  constructor(index2, path, removed, changes, children) {
     super();
     this.index = index2;
-    this.path = path2;
+    this.path = path;
     this.removed = removed;
     this.changes = changes;
     this.children = children;
@@ -4213,7 +2763,7 @@ var move_kind = 3;
 var remove_kind = 4;
 var replace_kind = 5;
 var insert_kind = 6;
-function new$4(index2, removed, changes, children) {
+function new$3(index2, removed, changes, children) {
   return new Patch(index2, empty_list, removed, changes, children);
 }
 function replace_text(content) {
@@ -4222,7 +2772,7 @@ function replace_text(content) {
 function replace_inner_html(inner_html) {
   return new ReplaceInnerHtml(replace_inner_html_kind, inner_html);
 }
-function update2(added, removed) {
+function update(added, removed) {
   return new Update(update_kind, added, removed);
 }
 function move(key, before) {
@@ -4321,10 +2871,10 @@ class PropertyChanged extends CustomType {
 }
 var ServerMessage$isPropertyChanged = (value) => value instanceof PropertyChanged;
 class EventFired extends CustomType {
-  constructor(kind, path2, name, event2) {
+  constructor(kind, path, name, event2) {
     super();
     this.kind = kind;
-    this.path = path2;
+    this.path = path;
     this.name = name;
     this.event = event2;
   }
@@ -4407,19 +2957,19 @@ function finish_to_string(acc) {
 function do_to_string(loop$full, loop$path, loop$acc) {
   while (true) {
     let full = loop$full;
-    let path2 = loop$path;
+    let path = loop$path;
     let acc = loop$acc;
-    if (path2 instanceof Root) {
+    if (path instanceof Root) {
       return finish_to_string(acc);
-    } else if (path2 instanceof Key) {
-      let key = path2.key;
-      let parent = path2.parent;
+    } else if (path instanceof Key) {
+      let key = path.key;
+      let parent = path.parent;
       loop$full = full;
       loop$path = parent;
       loop$acc = prepend(separator_element, prepend(key, acc));
-    } else if (path2 instanceof Index) {
-      let index2 = path2.index;
-      let parent = path2.parent;
+    } else if (path instanceof Index) {
+      let index2 = path.index;
+      let parent = path.parent;
       let acc$1 = prepend(separator_element, prepend(to_string(index2), acc));
       loop$full = full;
       loop$path = parent;
@@ -4427,7 +2977,7 @@ function do_to_string(loop$full, loop$path, loop$acc) {
     } else if (!full) {
       return finish_to_string(acc);
     } else {
-      let parent = path2.parent;
+      let parent = path.parent;
       if (acc instanceof Empty) {
         loop$full = full;
         loop$path = parent;
@@ -4441,53 +2991,53 @@ function do_to_string(loop$full, loop$path, loop$acc) {
     }
   }
 }
-function to_string3(path2) {
-  return do_to_string(true, path2, empty_list);
+function to_string3(path) {
+  return do_to_string(true, path, empty_list);
 }
 function do_matches(loop$path, loop$candidates) {
   while (true) {
-    let path2 = loop$path;
+    let path = loop$path;
     let candidates = loop$candidates;
     if (candidates instanceof Empty) {
       return false;
     } else {
       let candidate = candidates.head;
       let rest = candidates.tail;
-      let $ = starts_with(path2, candidate);
+      let $ = starts_with(path, candidate);
       if ($) {
         return $;
       } else {
-        loop$path = path2;
+        loop$path = path;
         loop$candidates = rest;
       }
     }
   }
 }
-function matches(path2, candidates) {
+function matches(path, candidates) {
   if (candidates instanceof Empty) {
     return false;
   } else {
-    return do_matches(to_string3(path2), candidates);
+    return do_matches(to_string3(path), candidates);
   }
 }
-function split_subtree_path(path2) {
-  return split2(path2, separator_subtree);
+function split_subtree_path(path) {
+  return split2(path, separator_subtree);
 }
-function add5(parent, index2, key) {
+function add2(parent, index2, key) {
   if (key === "") {
     return new Index(index2, parent);
   } else {
     return new Key(key, parent);
   }
 }
-function subtree(path2) {
-  return new Subtree(path2);
+function subtree(path) {
+  return new Subtree(path);
 }
-function event2(path2, event3) {
-  return do_to_string(false, path2, prepend(separator_event, prepend(event3, empty_list)));
+function event2(path, event3) {
+  return do_to_string(false, path, prepend(separator_event, prepend(event3, empty_list)));
 }
-function child(path2) {
-  return do_to_string(false, path2, empty_list);
+function child(path) {
+  return do_to_string(false, path, empty_list);
 }
 
 // build/dev/javascript/lustre/lustre/vdom/cache.mjs
@@ -4528,17 +3078,17 @@ class AddedChildren extends CustomType {
 }
 
 class DecodedEvent extends CustomType {
-  constructor(path2, handler) {
+  constructor(path, handler) {
     super();
-    this.path = path2;
+    this.path = path;
     this.handler = handler;
   }
 }
 
 class DispatchedEvent extends CustomType {
-  constructor(path2) {
+  constructor(path) {
     super();
-    this.path = path2;
+    this.path = path;
   }
 }
 function compose_mapper(mapper, child_mapper) {
@@ -4549,18 +3099,18 @@ function compose_mapper(mapper, child_mapper) {
 function new_events() {
   return new Events(empty2(), empty2());
 }
-function new$5() {
+function new$4() {
   return new Cache(new_events(), empty2(), empty2(), empty_list, empty_list);
 }
-function do_add_event(handlers, path2, name, handler) {
-  return insert2(handlers, event2(path2, name), handler);
+function do_add_event(handlers, path, name, handler) {
+  return insert2(handlers, event2(path, name), handler);
 }
-function add_attributes(handlers, path2, attributes) {
+function add_attributes(handlers, path, attributes) {
   return fold2(attributes, handlers, (events, attribute3) => {
     if (attribute3 instanceof Event2) {
       let name = attribute3.name;
       let handler = attribute3.handler;
-      return do_add_event(events, path2, name, handler);
+      return do_add_event(events, path, name, handler);
     } else {
       return events;
     }
@@ -4583,8 +3133,8 @@ function do_add_children(loop$handlers, loop$children, loop$vdoms, loop$parent, 
         let rest = nodes.tail;
         let key = $.key;
         let nodes$1 = $.children;
-        let path2 = add5(parent, child_index, key);
-        let $1 = do_add_children(handlers, children, vdoms, path2, 0, nodes$1);
+        let path = add2(parent, child_index, key);
+        let $1 = do_add_children(handlers, children, vdoms, path, 0, nodes$1);
         let handlers$1 = $1.handlers;
         let children$1 = $1.children;
         let vdoms$1 = $1.vdoms;
@@ -4599,9 +3149,9 @@ function do_add_children(loop$handlers, loop$children, loop$vdoms, loop$parent, 
         let key = $.key;
         let attributes = $.attributes;
         let nodes$1 = $.children;
-        let path2 = add5(parent, child_index, key);
-        let handlers$1 = add_attributes(handlers, path2, attributes);
-        let $1 = do_add_children(handlers$1, children, vdoms, path2, 0, nodes$1);
+        let path = add2(parent, child_index, key);
+        let handlers$1 = add_attributes(handlers, path, attributes);
+        let $1 = do_add_children(handlers$1, children, vdoms, path, 0, nodes$1);
         let handlers$2 = $1.handlers;
         let children$1 = $1.children;
         let vdoms$1 = $1.vdoms;
@@ -4623,8 +3173,8 @@ function do_add_children(loop$handlers, loop$children, loop$vdoms, loop$parent, 
         let rest = nodes.tail;
         let key = $.key;
         let attributes = $.attributes;
-        let path2 = add5(parent, child_index, key);
-        let handlers$1 = add_attributes(handlers, path2, attributes);
+        let path = add2(parent, child_index, key);
+        let handlers$1 = add_attributes(handlers, path, attributes);
         loop$handlers = handlers$1;
         loop$children = children;
         loop$vdoms = vdoms;
@@ -4636,12 +3186,12 @@ function do_add_children(loop$handlers, loop$children, loop$vdoms, loop$parent, 
         let key = $.key;
         let mapper = $.mapper;
         let child2 = $.child;
-        let path2 = add5(parent, child_index, key);
-        let added = do_add_children(empty2(), empty2(), vdoms, subtree(path2), 0, singleton_list(child2));
+        let path = add2(parent, child_index, key);
+        let added = do_add_children(empty2(), empty2(), vdoms, subtree(path), 0, singleton_list(child2));
         let vdoms$1 = added.vdoms;
         let child_events = new Events(added.handlers, added.children);
         let child$1 = new Child(mapper, child_events);
-        let children$1 = insert2(children, child(path2), child$1);
+        let children$1 = insert2(children, child(path), child$1);
         loop$handlers = handlers;
         loop$children = children$1;
         loop$vdoms = vdoms$1;
@@ -4665,11 +3215,11 @@ function do_add_children(loop$handlers, loop$children, loop$vdoms, loop$parent, 
     }
   }
 }
-function add_children(cache, events, path2, child_index, nodes) {
+function add_children(cache, events, path, child_index, nodes) {
   let vdoms = cache.vdoms;
   let handlers = events.handlers;
   let children = events.children;
-  let $ = do_add_children(handlers, children, vdoms, path2, child_index, nodes);
+  let $ = do_add_children(handlers, children, vdoms, path, child_index, nodes);
   let handlers$1 = $.handlers;
   let children$1 = $.children;
   let vdoms$1 = $.vdoms;
@@ -4683,7 +3233,7 @@ function add_child(cache, events, parent, index2, child2) {
   return add_children(cache, events, parent, index2, children);
 }
 function from_node(root2) {
-  let cache = new$5();
+  let cache = new$4();
   let $ = add_child(cache, cache.events, root, 0, root2);
   let cache$1 = $[0];
   let events$1 = $[1];
@@ -4701,45 +3251,45 @@ function update_events(cache, events2) {
 function memos(cache) {
   return cache.vdoms;
 }
-function get_old_memo(cache, old, new$6) {
-  return get_or_compute(cache.old_vdoms, old, new$6);
+function get_old_memo(cache, old, new$5) {
+  return get_or_compute(cache.old_vdoms, old, new$5);
 }
-function keep_memo(cache, old, new$6) {
-  let node = get_or_compute(cache.old_vdoms, old, new$6);
-  let vdoms = insert2(cache.vdoms, new$6, node);
+function keep_memo(cache, old, new$5) {
+  let node = get_or_compute(cache.old_vdoms, old, new$5);
+  let vdoms = insert2(cache.vdoms, new$5, node);
   return new Cache(cache.events, vdoms, cache.old_vdoms, cache.dispatched_paths, cache.next_dispatched_paths);
 }
-function add_memo(cache, new$6, node) {
-  let vdoms = insert2(cache.vdoms, new$6, node);
+function add_memo(cache, new$5, node) {
+  let vdoms = insert2(cache.vdoms, new$5, node);
   return new Cache(cache.events, vdoms, cache.old_vdoms, cache.dispatched_paths, cache.next_dispatched_paths);
 }
-function get_subtree(events2, path2, old_mapper) {
-  let child2 = get_or_compute(events2.children, path2, () => {
+function get_subtree(events2, path, old_mapper) {
+  let child2 = get_or_compute(events2.children, path, () => {
     return new Child(old_mapper, new_events());
   });
   return child2.events;
 }
-function update_subtree(parent, path2, mapper, events2) {
+function update_subtree(parent, path, mapper, events2) {
   let new_child = new Child(mapper, events2);
-  let children = insert2(parent.children, path2, new_child);
+  let children = insert2(parent.children, path, new_child);
   return new Events(parent.handlers, children);
 }
-function add_event(events2, path2, name, handler) {
-  let handlers = do_add_event(events2.handlers, path2, name, handler);
+function add_event(events2, path, name, handler) {
+  let handlers = do_add_event(events2.handlers, path, name, handler);
   return new Events(handlers, events2.children);
 }
-function do_remove_event(handlers, path2, name) {
-  return remove(handlers, event2(path2, name));
+function do_remove_event(handlers, path, name) {
+  return remove(handlers, event2(path, name));
 }
-function remove_event(events2, path2, name) {
-  let handlers = do_remove_event(events2.handlers, path2, name);
+function remove_event(events2, path, name) {
+  let handlers = do_remove_event(events2.handlers, path, name);
   return new Events(handlers, events2.children);
 }
-function remove_attributes(handlers, path2, attributes) {
+function remove_attributes(handlers, path, attributes) {
   return fold2(attributes, handlers, (events2, attribute3) => {
     if (attribute3 instanceof Event2) {
       let name = attribute3.name;
-      return do_remove_event(events2, path2, name);
+      return do_remove_event(events2, path, name);
     } else {
       return events2;
     }
@@ -4762,8 +3312,8 @@ function do_remove_children(loop$handlers, loop$children, loop$vdoms, loop$paren
         let rest = nodes.tail;
         let key = $.key;
         let nodes$1 = $.children;
-        let path2 = add5(parent, index2, key);
-        let $1 = do_remove_children(handlers, children, vdoms, path2, 0, nodes$1);
+        let path = add2(parent, index2, key);
+        let $1 = do_remove_children(handlers, children, vdoms, path, 0, nodes$1);
         let handlers$1 = $1.handlers;
         let children$1 = $1.children;
         loop$handlers = handlers$1;
@@ -4777,9 +3327,9 @@ function do_remove_children(loop$handlers, loop$children, loop$vdoms, loop$paren
         let key = $.key;
         let attributes = $.attributes;
         let nodes$1 = $.children;
-        let path2 = add5(parent, index2, key);
-        let handlers$1 = remove_attributes(handlers, path2, attributes);
-        let $1 = do_remove_children(handlers$1, children, vdoms, path2, 0, nodes$1);
+        let path = add2(parent, index2, key);
+        let handlers$1 = remove_attributes(handlers, path, attributes);
+        let $1 = do_remove_children(handlers$1, children, vdoms, path, 0, nodes$1);
         let handlers$2 = $1.handlers;
         let children$1 = $1.children;
         loop$handlers = handlers$2;
@@ -4800,8 +3350,8 @@ function do_remove_children(loop$handlers, loop$children, loop$vdoms, loop$paren
         let rest = nodes.tail;
         let key = $.key;
         let attributes = $.attributes;
-        let path2 = add5(parent, index2, key);
-        let handlers$1 = remove_attributes(handlers, path2, attributes);
+        let path = add2(parent, index2, key);
+        let handlers$1 = remove_attributes(handlers, path, attributes);
         loop$handlers = handlers$1;
         loop$children = children;
         loop$vdoms = vdoms;
@@ -4811,8 +3361,8 @@ function do_remove_children(loop$handlers, loop$children, loop$vdoms, loop$paren
       } else if ($ instanceof Map2) {
         let rest = nodes.tail;
         let key = $.key;
-        let path2 = add5(parent, index2, key);
-        let children$1 = remove(children, child(path2));
+        let path = add2(parent, index2, key);
+        let children$1 = remove(children, child(path));
         loop$handlers = handlers;
         loop$children = children$1;
         loop$vdoms = vdoms;
@@ -4854,14 +3404,14 @@ function replace_child(cache, events2, parent, child_index, prev, next) {
 function get_handler(loop$events, loop$path, loop$mapper) {
   while (true) {
     let events2 = loop$events;
-    let path2 = loop$path;
+    let path = loop$path;
     let mapper = loop$mapper;
-    if (path2 instanceof Empty) {
+    if (path instanceof Empty) {
       return error_nil;
     } else {
-      let $ = path2.tail;
+      let $ = path.tail;
       if ($ instanceof Empty) {
-        let key = path2.head;
+        let key = path.head;
         let $1 = has_key(events2.handlers, key);
         if ($1) {
           let handler = get2(events2.handlers, key);
@@ -4872,7 +3422,7 @@ function get_handler(loop$events, loop$path, loop$mapper) {
           return error_nil;
         }
       } else {
-        let key = path2.head;
+        let key = path.head;
         let path$1 = $;
         let $1 = has_key(events2.children, key);
         if ($1) {
@@ -4888,20 +3438,20 @@ function get_handler(loop$events, loop$path, loop$mapper) {
     }
   }
 }
-function decode2(cache, path2, name, event3) {
-  let parts = split_subtree_path(path2 + separator_event + name);
+function decode2(cache, path, name, event3) {
+  let parts = split_subtree_path(path + separator_event + name);
   let $ = get_handler(cache.events, parts, identity3);
   if ($ instanceof Ok) {
     let handler = $[0];
     let $1 = run(event3, handler);
     if ($1 instanceof Ok) {
       let handler$1 = $1[0];
-      return new DecodedEvent(path2, handler$1);
+      return new DecodedEvent(path, handler$1);
     } else {
-      return new DispatchedEvent(path2);
+      return new DispatchedEvent(path);
     }
   } else {
-    return new DispatchedEvent(path2);
+    return new DispatchedEvent(path);
   }
 }
 function dispatch(cache, event3) {
@@ -4914,14 +3464,14 @@ function dispatch(cache, event3) {
     return [cache$1, error_nil];
   }
 }
-function handle(cache, path2, name, event3) {
-  let _pipe = decode2(cache, path2, name, event3);
+function handle(cache, path, name, event3) {
+  let _pipe = decode2(cache, path, name, event3);
   return ((_capture) => {
     return dispatch(cache, _capture);
   })(_pipe);
 }
-function has_dispatched_events(cache, path2) {
-  return matches(path2, cache.dispatched_paths);
+function has_dispatched_events(cache, path) {
+  return matches(path, cache.dispatched_paths);
 }
 
 // build/dev/javascript/lustre/lustre/runtime/server/runtime.mjs
@@ -4996,11 +3546,11 @@ var Message$isSystemRequestedShutdown = (value) => value instanceof SystemReques
 
 // build/dev/javascript/lustre/lustre/runtime/app.mjs
 class App extends CustomType {
-  constructor(name, init, update3, view, config) {
+  constructor(name, init, update2, view, config) {
     super();
     this.name = name;
     this.init = init;
-    this.update = update3;
+    this.update = update2;
     this.view = view;
     this.config = config;
   }
@@ -5108,26 +3658,26 @@ class AttributeChange extends CustomType {
 function diff_attributes(loop$controlled, loop$path, loop$events, loop$old, loop$new, loop$added, loop$removed) {
   while (true) {
     let controlled = loop$controlled;
-    let path2 = loop$path;
+    let path = loop$path;
     let events2 = loop$events;
     let old = loop$old;
-    let new$6 = loop$new;
+    let new$5 = loop$new;
     let added = loop$added;
     let removed = loop$removed;
     if (old instanceof Empty) {
-      if (new$6 instanceof Empty) {
+      if (new$5 instanceof Empty) {
         return new AttributeChange(added, removed, events2);
       } else {
-        let $ = new$6.head;
+        let $ = new$5.head;
         if ($ instanceof Event2) {
           let next = $;
-          let new$1 = new$6.tail;
+          let new$1 = new$5.tail;
           let name = $.name;
           let handler = $.handler;
-          let events$1 = add_event(events2, path2, name, handler);
+          let events$1 = add_event(events2, path, name, handler);
           let added$1 = prepend(next, added);
           loop$controlled = controlled;
-          loop$path = path2;
+          loop$path = path;
           loop$events = events$1;
           loop$old = old;
           loop$new = new$1;
@@ -5135,10 +3685,10 @@ function diff_attributes(loop$controlled, loop$path, loop$events, loop$old, loop
           loop$removed = removed;
         } else {
           let next = $;
-          let new$1 = new$6.tail;
+          let new$1 = new$5.tail;
           let added$1 = prepend(next, added);
           loop$controlled = controlled;
-          loop$path = path2;
+          loop$path = path;
           loop$events = events2;
           loop$old = old;
           loop$new = new$1;
@@ -5146,19 +3696,19 @@ function diff_attributes(loop$controlled, loop$path, loop$events, loop$old, loop
           loop$removed = removed;
         }
       }
-    } else if (new$6 instanceof Empty) {
+    } else if (new$5 instanceof Empty) {
       let $ = old.head;
       if ($ instanceof Event2) {
         let prev = $;
         let old$1 = old.tail;
         let name = $.name;
-        let events$1 = remove_event(events2, path2, name);
+        let events$1 = remove_event(events2, path, name);
         let removed$1 = prepend(prev, removed);
         loop$controlled = controlled;
-        loop$path = path2;
+        loop$path = path;
         loop$events = events$1;
         loop$old = old$1;
-        loop$new = new$6;
+        loop$new = new$5;
         loop$added = added;
         loop$removed = removed$1;
       } else {
@@ -5166,35 +3716,35 @@ function diff_attributes(loop$controlled, loop$path, loop$events, loop$old, loop
         let old$1 = old.tail;
         let removed$1 = prepend(prev, removed);
         loop$controlled = controlled;
-        loop$path = path2;
+        loop$path = path;
         loop$events = events2;
         loop$old = old$1;
-        loop$new = new$6;
+        loop$new = new$5;
         loop$added = added;
         loop$removed = removed$1;
       }
     } else {
       let prev = old.head;
       let remaining_old = old.tail;
-      let next = new$6.head;
-      let remaining_new = new$6.tail;
-      let $ = compare4(prev, next);
+      let next = new$5.head;
+      let remaining_new = new$5.tail;
+      let $ = compare3(prev, next);
       if ($ instanceof Lt) {
         if (prev instanceof Event2) {
           let name = prev.name;
           loop$controlled = controlled;
-          loop$path = path2;
-          loop$events = remove_event(events2, path2, name);
+          loop$path = path;
+          loop$events = remove_event(events2, path, name);
           loop$old = remaining_old;
-          loop$new = new$6;
+          loop$new = new$5;
           loop$added = added;
           loop$removed = prepend(prev, removed);
         } else {
           loop$controlled = controlled;
-          loop$path = path2;
+          loop$path = path;
           loop$events = events2;
           loop$old = remaining_old;
-          loop$new = new$6;
+          loop$new = new$5;
           loop$added = added;
           loop$removed = prepend(prev, removed);
         }
@@ -5221,7 +3771,7 @@ function diff_attributes(loop$controlled, loop$path, loop$events, loop$old, loop
             }
             let added$1 = _block$1;
             loop$controlled = controlled;
-            loop$path = path2;
+            loop$path = path;
             loop$events = events2;
             loop$old = remaining_old;
             loop$new = remaining_new;
@@ -5231,15 +3781,15 @@ function diff_attributes(loop$controlled, loop$path, loop$events, loop$old, loop
             let name = next.name;
             let handler = next.handler;
             loop$controlled = controlled;
-            loop$path = path2;
-            loop$events = add_event(events2, path2, name, handler);
+            loop$path = path;
+            loop$events = add_event(events2, path, name, handler);
             loop$old = remaining_old;
             loop$new = remaining_new;
             loop$added = prepend(next, added);
             loop$removed = prepend(prev, removed);
           } else {
             loop$controlled = controlled;
-            loop$path = path2;
+            loop$path = path;
             loop$events = events2;
             loop$old = remaining_old;
             loop$new = remaining_new;
@@ -5272,7 +3822,7 @@ function diff_attributes(loop$controlled, loop$path, loop$events, loop$old, loop
             }
             let added$1 = _block$1;
             loop$controlled = controlled;
-            loop$path = path2;
+            loop$path = path;
             loop$events = events2;
             loop$old = remaining_old;
             loop$new = remaining_new;
@@ -5282,15 +3832,15 @@ function diff_attributes(loop$controlled, loop$path, loop$events, loop$old, loop
             let name = next.name;
             let handler = next.handler;
             loop$controlled = controlled;
-            loop$path = path2;
-            loop$events = add_event(events2, path2, name, handler);
+            loop$path = path;
+            loop$events = add_event(events2, path, name, handler);
             loop$old = remaining_old;
             loop$new = remaining_new;
             loop$added = prepend(next, added);
             loop$removed = prepend(prev, removed);
           } else {
             loop$controlled = controlled;
-            loop$path = path2;
+            loop$path = path;
             loop$events = events2;
             loop$old = remaining_old;
             loop$new = remaining_new;
@@ -5309,8 +3859,8 @@ function diff_attributes(loop$controlled, loop$path, loop$events, loop$old, loop
           }
           let added$1 = _block;
           loop$controlled = controlled;
-          loop$path = path2;
-          loop$events = add_event(events2, path2, name, handler);
+          loop$path = path;
+          loop$events = add_event(events2, path, name, handler);
           loop$old = remaining_old;
           loop$new = remaining_new;
           loop$added = added$1;
@@ -5318,8 +3868,8 @@ function diff_attributes(loop$controlled, loop$path, loop$events, loop$old, loop
         } else {
           let name = prev.name;
           loop$controlled = controlled;
-          loop$path = path2;
-          loop$events = remove_event(events2, path2, name);
+          loop$path = path;
+          loop$events = remove_event(events2, path, name);
           loop$old = remaining_old;
           loop$new = remaining_new;
           loop$added = prepend(next, added);
@@ -5329,15 +3879,15 @@ function diff_attributes(loop$controlled, loop$path, loop$events, loop$old, loop
         let name = next.name;
         let handler = next.handler;
         loop$controlled = controlled;
-        loop$path = path2;
-        loop$events = add_event(events2, path2, name, handler);
+        loop$path = path;
+        loop$events = add_event(events2, path, name, handler);
         loop$old = old;
         loop$new = remaining_new;
         loop$added = prepend(next, added);
         loop$removed = removed;
       } else {
         loop$controlled = controlled;
-        loop$path = path2;
+        loop$path = path;
         loop$events = events2;
         loop$old = old;
         loop$new = remaining_new;
@@ -5347,13 +3897,13 @@ function diff_attributes(loop$controlled, loop$path, loop$events, loop$old, loop
     }
   }
 }
-function is_controlled(cache, namespace2, tag, path2) {
-  if (tag === "input" && namespace2 === "") {
-    return has_dispatched_events(cache, path2);
-  } else if (tag === "select" && namespace2 === "") {
-    return has_dispatched_events(cache, path2);
-  } else if (tag === "textarea" && namespace2 === "") {
-    return has_dispatched_events(cache, path2);
+function is_controlled(cache, namespace, tag, path) {
+  if (tag === "input" && namespace === "") {
+    return has_dispatched_events(cache, path);
+  } else if (tag === "select" && namespace === "") {
+    return has_dispatched_events(cache, path);
+  } else if (tag === "textarea" && namespace === "") {
+    return has_dispatched_events(cache, path);
   } else {
     return false;
   }
@@ -5362,7 +3912,7 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
   while (true) {
     let old = loop$old;
     let old_keyed = loop$old_keyed;
-    let new$6 = loop$new;
+    let new$5 = loop$new;
     let new_keyed = loop$new_keyed;
     let moved = loop$moved;
     let moved_offset = loop$moved_offset;
@@ -5371,45 +3921,45 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
     let patch_index = loop$patch_index;
     let changes = loop$changes;
     let children = loop$children;
-    let path2 = loop$path;
+    let path = loop$path;
     let cache = loop$cache;
     let events2 = loop$events;
     if (old instanceof Empty) {
-      if (new$6 instanceof Empty) {
+      if (new$5 instanceof Empty) {
         let _block;
         let $ = is_browser();
         if (changes instanceof Empty) {
           if (children instanceof Empty) {
-            _block = new$4(patch_index, removed, changes, children);
+            _block = new$3(patch_index, removed, changes, children);
           } else if (!$ && children.tail instanceof Empty && removed === 0) {
             let child2 = children.head;
             _block = add_parent(child2, patch_index);
           } else {
-            _block = new$4(patch_index, removed, changes, children);
+            _block = new$3(patch_index, removed, changes, children);
           }
         } else {
-          _block = new$4(patch_index, removed, changes, children);
+          _block = new$3(patch_index, removed, changes, children);
         }
         let patch = _block;
         return new PartialDiff(patch, cache, events2);
       } else {
-        let $ = add_children(cache, events2, path2, node_index, new$6);
+        let $ = add_children(cache, events2, path, node_index, new$5);
         let cache$1 = $[0];
         let events$1 = $[1];
-        let insert4 = insert3(new$6, node_index - moved_offset);
+        let insert4 = insert3(new$5, node_index - moved_offset);
         let changes$1 = prepend(insert4, changes);
-        let patch = new$4(patch_index, removed, changes$1, children);
+        let patch = new$3(patch_index, removed, changes$1, children);
         return new PartialDiff(patch, cache$1, events$1);
       }
-    } else if (new$6 instanceof Empty) {
+    } else if (new$5 instanceof Empty) {
       let prev = old.head;
       let old$1 = old.tail;
       let $ = prev.key === "" || !has_key(moved, prev.key);
       if ($) {
-        let events$1 = remove_child(cache, events2, path2, node_index, prev);
+        let events$1 = remove_child(cache, events2, path, node_index, prev);
         loop$old = old$1;
         loop$old_keyed = old_keyed;
-        loop$new = new$6;
+        loop$new = new$5;
         loop$new_keyed = new_keyed;
         loop$moved = moved;
         loop$moved_offset = moved_offset;
@@ -5418,13 +3968,13 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
         loop$patch_index = patch_index;
         loop$changes = changes;
         loop$children = children;
-        loop$path = path2;
+        loop$path = path;
         loop$cache = cache;
         loop$events = events$1;
       } else {
         loop$old = old$1;
         loop$old_keyed = old_keyed;
-        loop$new = new$6;
+        loop$new = new$5;
         loop$new_keyed = new_keyed;
         loop$moved = moved;
         loop$moved_offset = moved_offset;
@@ -5433,16 +3983,16 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
         loop$patch_index = patch_index;
         loop$changes = changes;
         loop$children = children;
-        loop$path = path2;
+        loop$path = path;
         loop$cache = cache;
         loop$events = events2;
       }
     } else {
       let prev = old.head;
-      let next = new$6.head;
+      let next = new$5.head;
       if (prev.key !== next.key) {
         let old_remaining = old.tail;
-        let new_remaining = new$6.tail;
+        let new_remaining = new$5.tail;
         let next_did_exist = has_key(old_keyed, next.key);
         let prev_does_exist = has_key(new_keyed, prev.key);
         if (prev_does_exist) {
@@ -5451,7 +4001,7 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
             if ($) {
               loop$old = old_remaining;
               loop$old_keyed = old_keyed;
-              loop$new = new$6;
+              loop$new = new$5;
               loop$new_keyed = new_keyed;
               loop$moved = moved;
               loop$moved_offset = moved_offset - 1;
@@ -5460,7 +4010,7 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
               loop$patch_index = patch_index;
               loop$changes = changes;
               loop$children = children;
-              loop$path = path2;
+              loop$path = path;
               loop$cache = cache;
               loop$events = events2;
             } else {
@@ -5470,7 +4020,7 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
               let moved$1 = insert2(moved, next.key, undefined);
               loop$old = prepend(match, old);
               loop$old_keyed = old_keyed;
-              loop$new = new$6;
+              loop$new = new$5;
               loop$new_keyed = new_keyed;
               loop$moved = moved$1;
               loop$moved_offset = moved_offset + 1;
@@ -5479,13 +4029,13 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
               loop$patch_index = patch_index;
               loop$changes = changes$1;
               loop$children = children;
-              loop$path = path2;
+              loop$path = path;
               loop$cache = cache;
               loop$events = events2;
             }
           } else {
             let before = node_index - moved_offset;
-            let $ = add_child(cache, events2, path2, node_index, next);
+            let $ = add_child(cache, events2, path, node_index, next);
             let cache$1 = $[0];
             let events$1 = $[1];
             let insert4 = insert3(singleton_list(next), before);
@@ -5501,17 +4051,17 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
             loop$patch_index = patch_index;
             loop$changes = changes$1;
             loop$children = children;
-            loop$path = path2;
+            loop$path = path;
             loop$cache = cache$1;
             loop$events = events$1;
           }
         } else if (next_did_exist) {
           let index2 = node_index - moved_offset;
           let changes$1 = prepend(remove2(index2), changes);
-          let events$1 = remove_child(cache, events2, path2, node_index, prev);
+          let events$1 = remove_child(cache, events2, path, node_index, prev);
           loop$old = old_remaining;
           loop$old_keyed = old_keyed;
-          loop$new = new$6;
+          loop$new = new$5;
           loop$new_keyed = new_keyed;
           loop$moved = moved;
           loop$moved_offset = moved_offset - 1;
@@ -5520,12 +4070,12 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
           loop$patch_index = patch_index;
           loop$changes = changes$1;
           loop$children = children;
-          loop$path = path2;
+          loop$path = path;
           loop$cache = cache;
           loop$events = events$1;
         } else {
           let change = replace2(node_index - moved_offset, next);
-          let $ = replace_child(cache, events2, path2, node_index, prev, next);
+          let $ = replace_child(cache, events2, path, node_index, prev, next);
           let cache$1 = $[0];
           let events$1 = $[1];
           loop$old = old_remaining;
@@ -5539,20 +4089,20 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
           loop$patch_index = patch_index;
           loop$changes = prepend(change, changes);
           loop$children = children;
-          loop$path = path2;
+          loop$path = path;
           loop$cache = cache$1;
           loop$events = events$1;
         }
       } else {
         let $ = old.head;
         if ($ instanceof Fragment) {
-          let $1 = new$6.head;
+          let $1 = new$5.head;
           if ($1 instanceof Fragment) {
             let prev$1 = $;
             let old$1 = old.tail;
             let next$1 = $1;
-            let new$1 = new$6.tail;
-            let $2 = do_diff(prev$1.children, prev$1.keyed_children, next$1.children, next$1.keyed_children, empty2(), 0, 0, 0, node_index, empty_list, empty_list, add5(path2, node_index, next$1.key), cache, events2);
+            let new$1 = new$5.tail;
+            let $2 = do_diff(prev$1.children, prev$1.keyed_children, next$1.children, next$1.keyed_children, empty2(), 0, 0, 0, node_index, empty_list, empty_list, add2(path, node_index, next$1.key), cache, events2);
             let patch = $2.patch;
             let cache$1 = $2.cache;
             let events$1 = $2.events;
@@ -5574,16 +4124,16 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
             loop$patch_index = patch_index;
             loop$changes = changes;
             loop$children = children$1;
-            loop$path = path2;
+            loop$path = path;
             loop$cache = cache$1;
             loop$events = events$1;
           } else {
             let prev$1 = $;
             let old_remaining$1 = old.tail;
             let next$1 = $1;
-            let new_remaining$1 = new$6.tail;
+            let new_remaining$1 = new$5.tail;
             let change = replace2(node_index - moved_offset, next$1);
-            let $2 = replace_child(cache, events2, path2, node_index, prev$1, next$1);
+            let $2 = replace_child(cache, events2, path, node_index, prev$1, next$1);
             let cache$1 = $2[0];
             let events$1 = $2[1];
             loop$old = old_remaining$1;
@@ -5597,19 +4147,19 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
             loop$patch_index = patch_index;
             loop$changes = prepend(change, changes);
             loop$children = children;
-            loop$path = path2;
+            loop$path = path;
             loop$cache = cache$1;
             loop$events = events$1;
           }
         } else if ($ instanceof Element) {
-          let $1 = new$6.head;
+          let $1 = new$5.head;
           if ($1 instanceof Element) {
             let prev$1 = $;
             let next$1 = $1;
             if (prev$1.namespace === next$1.namespace && prev$1.tag === next$1.tag) {
               let old$1 = old.tail;
-              let new$1 = new$6.tail;
-              let child_path = add5(path2, node_index, next$1.key);
+              let new$1 = new$5.tail;
+              let child_path = add2(path, node_index, next$1.key);
               let controlled = is_controlled(cache, next$1.namespace, next$1.tag, child_path);
               let $2 = diff_attributes(controlled, child_path, events2, prev$1.attributes, next$1.attributes, empty_list, empty_list);
               let added_attrs = $2.added;
@@ -5619,7 +4169,7 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
               if (added_attrs instanceof Empty && removed_attrs instanceof Empty) {
                 _block = empty_list;
               } else {
-                _block = singleton_list(update2(added_attrs, removed_attrs));
+                _block = singleton_list(update(added_attrs, removed_attrs));
               }
               let initial_child_changes = _block;
               let $3 = do_diff(prev$1.children, prev$1.keyed_children, next$1.children, next$1.keyed_children, empty2(), 0, 0, 0, node_index, initial_child_changes, empty_list, child_path, cache, events$1);
@@ -5644,16 +4194,16 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
               loop$patch_index = patch_index;
               loop$changes = changes;
               loop$children = children$1;
-              loop$path = path2;
+              loop$path = path;
               loop$cache = cache$1;
               loop$events = events$2;
             } else {
               let prev$2 = $;
               let old_remaining$1 = old.tail;
               let next$2 = $1;
-              let new_remaining$1 = new$6.tail;
+              let new_remaining$1 = new$5.tail;
               let change = replace2(node_index - moved_offset, next$2);
-              let $4 = replace_child(cache, events2, path2, node_index, prev$2, next$2);
+              let $4 = replace_child(cache, events2, path, node_index, prev$2, next$2);
               let cache$2 = $4[0];
               let events$3 = $4[1];
               loop$old = old_remaining$1;
@@ -5667,7 +4217,7 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
               loop$patch_index = patch_index;
               loop$changes = prepend(change, changes);
               loop$children = children;
-              loop$path = path2;
+              loop$path = path;
               loop$cache = cache$2;
               loop$events = events$3;
             }
@@ -5675,9 +4225,9 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
             let prev$1 = $;
             let old_remaining$1 = old.tail;
             let next$1 = $1;
-            let new_remaining$1 = new$6.tail;
+            let new_remaining$1 = new$5.tail;
             let change = replace2(node_index - moved_offset, next$1);
-            let $2 = replace_child(cache, events2, path2, node_index, prev$1, next$1);
+            let $2 = replace_child(cache, events2, path, node_index, prev$1, next$1);
             let cache$1 = $2[0];
             let events$1 = $2[1];
             loop$old = old_remaining$1;
@@ -5691,18 +4241,18 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
             loop$patch_index = patch_index;
             loop$changes = prepend(change, changes);
             loop$children = children;
-            loop$path = path2;
+            loop$path = path;
             loop$cache = cache$1;
             loop$events = events$1;
           }
         } else if ($ instanceof Text) {
-          let $1 = new$6.head;
+          let $1 = new$5.head;
           if ($1 instanceof Text) {
             let prev$1 = $;
             let next$1 = $1;
             if (prev$1.content === next$1.content) {
               let old$1 = old.tail;
-              let new$1 = new$6.tail;
+              let new$1 = new$5.tail;
               loop$old = old$1;
               loop$old_keyed = old_keyed;
               loop$new = new$1;
@@ -5714,14 +4264,14 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
               loop$patch_index = patch_index;
               loop$changes = changes;
               loop$children = children;
-              loop$path = path2;
+              loop$path = path;
               loop$cache = cache;
               loop$events = events2;
             } else {
               let old$2 = old.tail;
               let next$2 = $1;
-              let new$22 = new$6.tail;
-              let child2 = new$4(node_index, 0, singleton_list(replace_text(next$2.content)), empty_list);
+              let new$22 = new$5.tail;
+              let child2 = new$3(node_index, 0, singleton_list(replace_text(next$2.content)), empty_list);
               loop$old = old$2;
               loop$old_keyed = old_keyed;
               loop$new = new$22;
@@ -5733,7 +4283,7 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
               loop$patch_index = patch_index;
               loop$changes = changes;
               loop$children = prepend(child2, children);
-              loop$path = path2;
+              loop$path = path;
               loop$cache = cache;
               loop$events = events2;
             }
@@ -5741,9 +4291,9 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
             let prev$1 = $;
             let old_remaining$1 = old.tail;
             let next$1 = $1;
-            let new_remaining$1 = new$6.tail;
+            let new_remaining$1 = new$5.tail;
             let change = replace2(node_index - moved_offset, next$1);
-            let $2 = replace_child(cache, events2, path2, node_index, prev$1, next$1);
+            let $2 = replace_child(cache, events2, path, node_index, prev$1, next$1);
             let cache$1 = $2[0];
             let events$1 = $2[1];
             loop$old = old_remaining$1;
@@ -5757,18 +4307,18 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
             loop$patch_index = patch_index;
             loop$changes = prepend(change, changes);
             loop$children = children;
-            loop$path = path2;
+            loop$path = path;
             loop$cache = cache$1;
             loop$events = events$1;
           }
         } else if ($ instanceof UnsafeInnerHtml) {
-          let $1 = new$6.head;
+          let $1 = new$5.head;
           if ($1 instanceof UnsafeInnerHtml) {
             let prev$1 = $;
             let old$1 = old.tail;
             let next$1 = $1;
-            let new$1 = new$6.tail;
-            let child_path = add5(path2, node_index, next$1.key);
+            let new$1 = new$5.tail;
+            let child_path = add2(path, node_index, next$1.key);
             let $2 = diff_attributes(false, child_path, events2, prev$1.attributes, next$1.attributes, empty_list, empty_list);
             let added_attrs = $2.added;
             let removed_attrs = $2.removed;
@@ -5777,7 +4327,7 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
             if (added_attrs instanceof Empty && removed_attrs instanceof Empty) {
               _block = empty_list;
             } else {
-              _block = singleton_list(update2(added_attrs, removed_attrs));
+              _block = singleton_list(update(added_attrs, removed_attrs));
             }
             let child_changes = _block;
             let _block$1;
@@ -5792,7 +4342,7 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
             if (child_changes$1 instanceof Empty) {
               _block$2 = children;
             } else {
-              _block$2 = prepend(new$4(node_index, 0, child_changes$1, empty_list), children);
+              _block$2 = prepend(new$3(node_index, 0, child_changes$1, empty_list), children);
             }
             let children$1 = _block$2;
             loop$old = old$1;
@@ -5806,16 +4356,16 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
             loop$patch_index = patch_index;
             loop$changes = changes;
             loop$children = children$1;
-            loop$path = path2;
+            loop$path = path;
             loop$cache = cache;
             loop$events = events$1;
           } else {
             let prev$1 = $;
             let old_remaining$1 = old.tail;
             let next$1 = $1;
-            let new_remaining$1 = new$6.tail;
+            let new_remaining$1 = new$5.tail;
             let change = replace2(node_index - moved_offset, next$1);
-            let $2 = replace_child(cache, events2, path2, node_index, prev$1, next$1);
+            let $2 = replace_child(cache, events2, path, node_index, prev$1, next$1);
             let cache$1 = $2[0];
             let events$1 = $2[1];
             loop$old = old_remaining$1;
@@ -5829,18 +4379,18 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
             loop$patch_index = patch_index;
             loop$changes = prepend(change, changes);
             loop$children = children;
-            loop$path = path2;
+            loop$path = path;
             loop$cache = cache$1;
             loop$events = events$1;
           }
         } else if ($ instanceof Map2) {
-          let $1 = new$6.head;
+          let $1 = new$5.head;
           if ($1 instanceof Map2) {
             let prev$1 = $;
             let old$1 = old.tail;
             let next$1 = $1;
-            let new$1 = new$6.tail;
-            let child_path = add5(path2, node_index, next$1.key);
+            let new$1 = new$5.tail;
+            let child_path = add2(path, node_index, next$1.key);
             let child_key = child(child_path);
             let $2 = do_diff(singleton_list(prev$1.child), empty2(), singleton_list(next$1.child), empty2(), empty2(), 0, 0, 0, node_index, empty_list, empty_list, subtree(child_path), cache, get_subtree(events2, child_key, prev$1.mapper));
             let patch = $2.patch;
@@ -5865,16 +4415,16 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
             loop$patch_index = patch_index;
             loop$changes = changes;
             loop$children = children$1;
-            loop$path = path2;
+            loop$path = path;
             loop$cache = cache$1;
             loop$events = events$1;
           } else {
             let prev$1 = $;
             let old_remaining$1 = old.tail;
             let next$1 = $1;
-            let new_remaining$1 = new$6.tail;
+            let new_remaining$1 = new$5.tail;
             let change = replace2(node_index - moved_offset, next$1);
-            let $2 = replace_child(cache, events2, path2, node_index, prev$1, next$1);
+            let $2 = replace_child(cache, events2, path, node_index, prev$1, next$1);
             let cache$1 = $2[0];
             let events$1 = $2[1];
             loop$old = old_remaining$1;
@@ -5888,17 +4438,17 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
             loop$patch_index = patch_index;
             loop$changes = prepend(change, changes);
             loop$children = children;
-            loop$path = path2;
+            loop$path = path;
             loop$cache = cache$1;
             loop$events = events$1;
           }
         } else {
-          let $1 = new$6.head;
+          let $1 = new$5.head;
           if ($1 instanceof Memo) {
             let prev$1 = $;
             let old$1 = old.tail;
             let next$1 = $1;
-            let new$1 = new$6.tail;
+            let new$1 = new$5.tail;
             let $2 = equal_lists(prev$1.dependencies, next$1.dependencies);
             if ($2) {
               let cache$1 = keep_memo(cache, prev$1.view, next$1.view);
@@ -5913,7 +4463,7 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
               loop$patch_index = patch_index;
               loop$changes = changes;
               loop$children = children;
-              loop$path = path2;
+              loop$path = path;
               loop$cache = cache$1;
               loop$events = events2;
             } else {
@@ -5931,7 +4481,7 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
               loop$patch_index = patch_index;
               loop$changes = changes;
               loop$children = children;
-              loop$path = path2;
+              loop$path = path;
               loop$cache = cache$1;
               loop$events = events2;
             }
@@ -5939,9 +4489,9 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
             let prev$1 = $;
             let old_remaining$1 = old.tail;
             let next$1 = $1;
-            let new_remaining$1 = new$6.tail;
+            let new_remaining$1 = new$5.tail;
             let change = replace2(node_index - moved_offset, next$1);
-            let $2 = replace_child(cache, events2, path2, node_index, prev$1, next$1);
+            let $2 = replace_child(cache, events2, path, node_index, prev$1, next$1);
             let cache$1 = $2[0];
             let events$1 = $2[1];
             loop$old = old_remaining$1;
@@ -5955,7 +4505,7 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
             loop$patch_index = patch_index;
             loop$changes = prepend(change, changes);
             loop$children = children;
-            loop$path = path2;
+            loop$path = path;
             loop$cache = cache$1;
             loop$events = events$1;
           }
@@ -5964,9 +4514,9 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
     }
   }
 }
-function diff(cache, old, new$6) {
+function diff(cache, old, new$5) {
   let cache$1 = tick(cache);
-  let $ = do_diff(singleton_list(old), empty2(), singleton_list(new$6), empty2(), empty2(), 0, 0, 0, 0, empty_list, empty_list, root, cache$1, events(cache$1));
+  let $ = do_diff(singleton_list(old), empty2(), singleton_list(new$5), empty2(), empty2(), 0, 0, 0, 0, empty_list, empty_list, root, cache$1, events(cache$1));
   let patch = $.patch;
   let cache$2 = $.cache;
   let events2 = $.events;
@@ -6047,17 +4597,17 @@ var insertMetadataChild = (kind, parent, node, index2, key) => {
   return child2;
 };
 var getPath = (node) => {
-  let path2 = "";
+  let path = "";
   for (let current = node[meta];current.parent; current = current.parent) {
     const separator = current.parent && current.parent.kind === map_kind ? separator_subtree : separator_element;
     if (current.key) {
-      path2 = `${separator}${current.key}${path2}`;
+      path = `${separator}${current.key}${path}`;
     } else {
       const index2 = current.parent.children.indexOf(current);
-      path2 = `${separator}${index2}${path2}`;
+      path = `${separator}${index2}${path}`;
     }
   }
-  return path2.slice(1);
+  return path.slice(1);
 };
 
 class Reconciler {
@@ -6086,8 +4636,8 @@ class Reconciler {
     const stack = this.#stack;
     while (stack.length) {
       let { node, patch } = stack.pop();
-      const { path: path2, changes, removed, children: childPatches } = patch;
-      iterate(path2, (index2) => {
+      const { path, changes, removed, children: childPatches } = patch;
+      iterate(path, (index2) => {
         node = node.children[index2];
       });
       const { children: childNodes } = node;
@@ -6278,8 +4828,8 @@ class Reconciler {
       }
     }
   }
-  #createElement(parent, index2, { kind, key, tag, namespace: namespace2, attributes }) {
-    const node = createElementNS(namespace2 || NAMESPACE_HTML, tag);
+  #createElement(parent, index2, { kind, key, tag, namespace, attributes }) {
+    const node = createElementNS(namespace || NAMESPACE_HTML, tag);
     insertMetadataChild(kind, parent, node, index2, key);
     if (this.#debug && key) {
       setAttribute(node, "data-lustre-key", key);
@@ -6342,26 +4892,26 @@ class Reconciler {
       }
     }
   }
-  #updateDebounceThrottle(map7, name, delay) {
-    const debounceOrThrottle = map7.get(name);
+  #updateDebounceThrottle(map8, name, delay) {
+    const debounceOrThrottle = map8.get(name);
     if (delay > 0) {
       if (debounceOrThrottle) {
         debounceOrThrottle.delay = delay;
       } else {
-        map7.set(name, { delay });
+        map8.set(name, { delay });
       }
     } else if (debounceOrThrottle) {
       const { timeout } = debounceOrThrottle;
       if (timeout) {
         clearTimeout(timeout);
       }
-      map7.delete(name);
+      map8.delete(name);
     }
   }
   #handleEvent(attribute3, event3) {
     const { currentTarget, type } = event3;
     const { debouncers, throttles } = currentTarget[meta];
-    const path2 = getPath(currentTarget);
+    const path = getPath(currentTarget);
     const {
       prevent_default: prevent,
       stop_propagation: stop,
@@ -6377,7 +4927,7 @@ class Reconciler {
         ...new FormData(event3.target, event3.submitter).entries()
       ];
     }
-    const data = this.#decodeEvent(event3, path2, type, include);
+    const data = this.#decodeEvent(event3, path, type, include);
     const throttle = throttles.get(type);
     if (throttle) {
       const now = Date.now();
@@ -6489,11 +5039,11 @@ function element3(tag, attributes, children) {
   let children$1 = $[1];
   return element("", "", tag, attributes, children$1, keyed_children, false, is_void_html_element(tag, ""));
 }
-function namespaced2(namespace2, tag, attributes, children) {
+function namespaced2(namespace, tag, attributes, children) {
   let $ = extract_keyed_children(children);
   let keyed_children = $[0];
   let children$1 = $[1];
-  return element("", namespace2, tag, attributes, children$1, keyed_children, false, is_void_html_element(tag, namespace2));
+  return element("", namespace, tag, attributes, children$1, keyed_children, false, is_void_html_element(tag, namespace));
 }
 function fragment3(children) {
   let $ = extract_keyed_children(children);
@@ -6521,7 +5071,7 @@ var virtualise = (root2) => {
   const placeholder = globalThis.document.createTextNode("");
   insertMetadataChild(text_kind, rootMeta, placeholder, 0, null);
   root2.insertBefore(placeholder, root2.firstChild);
-  return none2();
+  return none3();
 };
 var virtualiseChild = (meta2, domParent, child2, index2) => {
   if (child2.nodeType === COMMENT_NODE) {
@@ -6552,14 +5102,14 @@ var virtualiseElement = (metaParent, node, index2) => {
   }
   const meta2 = insertMetadataChild(element_kind, metaParent, node, index2, key);
   const tag = node.localName;
-  const namespace2 = node.namespaceURI;
-  const isHtmlElement = !namespace2 || namespace2 === NAMESPACE_HTML;
+  const namespace = node.namespaceURI;
+  const isHtmlElement = !namespace || namespace === NAMESPACE_HTML;
   if (isHtmlElement && INPUT_ELEMENTS.includes(tag)) {
     virtualiseInputEvents(tag, node);
   }
   const attributes = virtualiseAttributes(node);
   const { children } = virtualiseChildren(meta2, node, node.firstChild);
-  const vnode = isHtmlElement ? element3(tag, attributes, toList2(children)) : namespaced2(namespace2, tag, attributes, toList2(children));
+  const vnode = isHtmlElement ? element3(tag, attributes, toList2(children)) : namespaced2(namespace, tag, attributes, toList2(children));
   return childResult(key, vnode, node.nextSibling);
 };
 var virtualiseChildren = (meta2, domParent, childNode) => {
@@ -6593,7 +5143,7 @@ var virtualiseMap = (metaParent, domParent, node, index2) => {
   const child2 = virtualiseNextChild(meta2, domParent, node, 0);
   if (!child2)
     return null;
-  const vnode = map6(child2.vnode, (x3) => x3);
+  const vnode = map7(child2.vnode, (x) => x);
   return childResult(key, vnode, child2.next);
 };
 var virtualiseMemo = (meta2, domParent, node, index2) => {
@@ -6657,16 +5207,16 @@ var parseKey = (data) => {
 var unescapeKey = (key) => {
   return key.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&#39;/g, "'");
 };
-var toList2 = (arr) => arr.reduceRight((xs, x3) => List$NonEmpty(x3, xs), empty_list);
+var toList2 = (arr) => arr.reduceRight((xs, x) => List$NonEmpty(x, xs), empty_list);
 
 // build/dev/javascript/lustre/lustre/runtime/client/runtime.ffi.mjs
 var is_browser = () => !!globalThis.document;
 class Runtime {
-  constructor(root2, [model, effects], view, update3, options) {
+  constructor(root2, [model, effects], view, update2, options) {
     this.root = root2;
     this.#model = model;
     this.#view = view;
-    this.#update = update3;
+    this.#update = update2;
     this.root.addEventListener("context-request", (event3) => {
       if (!(event3.context && event3.callback))
         return;
@@ -6684,7 +5234,7 @@ class Runtime {
         event3.callback(context.value);
       }
     });
-    const decodeEvent = (event3, path2, name) => decode2(this.#cache, path2, name, event3);
+    const decodeEvent = (event3, path, name) => decode2(this.#cache, path, name, event3);
     const dispatch2 = (event3, data) => {
       const [cache, result] = dispatch(this.#cache, data);
       this.#cache = cache;
@@ -6699,7 +5249,7 @@ class Runtime {
     };
     this.#reconciler = new Reconciler(this.root, decodeEvent, dispatch2, options);
     this.#vdom = virtualise(this.root);
-    this.#cache = new$5();
+    this.#cache = new$4();
     this.#handleEffects(effects);
     this.#render();
   }
@@ -6866,8 +5416,8 @@ class LustreEvent extends CustomEvent {
 // build/dev/javascript/lustre/lustre/runtime/client/spa.ffi.mjs
 class Spa {
   #runtime;
-  constructor(root2, [init, effects], update3, view) {
-    this.#runtime = new Runtime(root2, [init, effects], view, update3);
+  constructor(root2, [init, effects], update2, view) {
+    this.#runtime = new Runtime(root2, [init, effects], view, update2);
   }
   send(message) {
     if (Message$isEffectDispatchedMessage(message)) {
@@ -6883,13 +5433,13 @@ class Spa {
     this.#runtime.emit(event3, data);
   }
 }
-var start = ({ init, update: update3, view }, selector, flags) => {
+var start = ({ init, update: update2, view }, selector, flags) => {
   if (!is_browser())
     return Result$Error(Error$NotABrowser());
   const root2 = selector instanceof HTMLElement ? selector : globalThis.document.querySelector(selector);
   if (!root2)
     return Result$Error(Error$ElementNotFound(selector));
-  return Result$Ok(new Spa(root2, init(flags), update3, view));
+  return Result$Ok(new Spa(root2, init(flags), update2, view));
 };
 
 // build/dev/javascript/lustre/lustre/runtime/server/runtime.ffi.mjs
@@ -6902,10 +5452,10 @@ class Runtime2 {
   #cache;
   #providers = make();
   #callbacks = /* @__PURE__ */ new Set;
-  constructor(init, update3, view, config, start_arguments) {
+  constructor(init, update2, view, config, start_arguments) {
     const [model, effects] = init(start_arguments);
     this.#model = model;
-    this.#update = update3;
+    this.#update = update2;
     this.#view = view;
     this.#config = config;
     this.#vdom = this.#view(this.#model);
@@ -7009,8 +5559,8 @@ class Runtime2 {
         effects.push(this.#dispatch(Result$Ok$0(result)));
       }
     } else if (ServerMessage$isEventFired(message)) {
-      const { path: path2, name, event: event3 } = message;
-      const [cache, result] = handle(this.#cache, path2, name, event3);
+      const { path, name, event: event3 } = message;
+      const [cache, result] = handle(this.#cache, path, name, event3);
       this.#cache = cache;
       if (Result$isOk(result)) {
         effects.push(this.#dispatch(Result$Ok$0(result).message));
@@ -7075,12 +5625,1475 @@ class NotABrowser extends CustomType {
 }
 var Error$NotABrowser$const = new NotABrowser;
 var Error$NotABrowser = () => Error$NotABrowser$const;
-function application(init, update3, view) {
-  return new App(Option$None$const, init, update3, view, default_config);
+function application(init, update2, view) {
+  return new App(Option$None$const, init, update2, view, default_config);
 }
 function start4(app, selector, arguments$) {
   return guard(!is_browser(), new Error(Error$NotABrowser$const), () => {
     return start(app, selector, arguments$);
+  });
+}
+// build/dev/javascript/gleam_time/gleam/time/duration.mjs
+class Nanosecond extends CustomType {
+}
+var Unit$Nanosecond$const = new Nanosecond;
+class Microsecond extends CustomType {
+}
+var Unit$Microsecond$const = new Microsecond;
+class Millisecond extends CustomType {
+}
+var Unit$Millisecond$const = new Millisecond;
+class Second extends CustomType {
+}
+var Unit$Second$const = new Second;
+class Minute extends CustomType {
+}
+var Unit$Minute$const = new Minute;
+class Hour extends CustomType {
+}
+var Unit$Hour$const = new Hour;
+class Day extends CustomType {
+}
+var Unit$Day$const = new Day;
+class Week extends CustomType {
+}
+var Unit$Week$const = new Week;
+class Month extends CustomType {
+}
+var Unit$Month$const = new Month;
+class Year extends CustomType {
+}
+var Unit$Year$const = new Year;
+
+// build/dev/javascript/gleam_time/gleam/time/calendar.mjs
+class Monday extends CustomType {
+}
+var DayOfWeek$Monday$const = new Monday;
+class Tuesday extends CustomType {
+}
+var DayOfWeek$Tuesday$const = new Tuesday;
+class Wednesday extends CustomType {
+}
+var DayOfWeek$Wednesday$const = new Wednesday;
+class Thursday extends CustomType {
+}
+var DayOfWeek$Thursday$const = new Thursday;
+class Friday extends CustomType {
+}
+var DayOfWeek$Friday$const = new Friday;
+class Saturday extends CustomType {
+}
+var DayOfWeek$Saturday$const = new Saturday;
+class Sunday extends CustomType {
+}
+var DayOfWeek$Sunday$const = new Sunday;
+class January extends CustomType {
+}
+var Month$January$const = new January;
+class February extends CustomType {
+}
+var Month$February$const = new February;
+class March extends CustomType {
+}
+var Month$March$const = new March;
+class April extends CustomType {
+}
+var Month$April$const = new April;
+class May extends CustomType {
+}
+var Month$May$const = new May;
+class June extends CustomType {
+}
+var Month$June$const = new June;
+class July extends CustomType {
+}
+var Month$July$const = new July;
+class August extends CustomType {
+}
+var Month$August$const = new August;
+class September extends CustomType {
+}
+var Month$September$const = new September;
+class October extends CustomType {
+}
+var Month$October$const = new October;
+class November extends CustomType {
+}
+var Month$November$const = new November;
+class December extends CustomType {
+}
+var Month$December$const = new December;
+// build/dev/javascript/gerbil/gerbil/axis_ffi.mjs
+function log10(n) {
+  return Math.log10(n);
+}
+
+// build/dev/javascript/gerbil/gerbil/axis.mjs
+var FILEPATH = "src/gerbil/axis.gleam";
+
+class NonCategorical extends CustomType {
+  constructor(labels_gutter, min3, max4, ticks, label, to_float, compare5, infer_ticks) {
+    super();
+    this.labels_gutter = labels_gutter;
+    this.min = min3;
+    this.max = max4;
+    this.ticks = ticks;
+    this.label = label;
+    this.to_float = to_float;
+    this.compare = compare5;
+    this.infer_ticks = infer_ticks;
+  }
+}
+
+class Categorical extends CustomType {
+  constructor(labels_gutter, values2, label) {
+    super();
+    this.labels_gutter = labels_gutter;
+    this.values = values2;
+    this.label = label;
+  }
+}
+
+class Fixed extends CustomType {
+  constructor(value) {
+    super();
+    this.value = value;
+  }
+}
+
+class Negotiable extends CustomType {
+  constructor(value) {
+    super();
+    this.value = value;
+  }
+}
+
+class InferContinuousTicks extends CustomType {
+  constructor(preferred_count) {
+    super();
+    this.preferred_count = preferred_count;
+  }
+}
+class InferCategoricalValues extends CustomType {
+}
+var CategoricalValues$InferCategoricalValues$const = new InferCategoricalValues;
+class Ruler extends CustomType {
+  constructor(place_point, place_tick, place_bar, bin_size) {
+    super();
+    this.place_point = place_point;
+    this.place_tick = place_tick;
+    this.place_bar = place_bar;
+    this.bin_size = bin_size;
+  }
+}
+class NonCategoricalTicks extends CustomType {
+  constructor(values2, to_float, min3, max4) {
+    super();
+    this.values = values2;
+    this.to_float = to_float;
+    this.min = min3;
+    this.max = max4;
+  }
+}
+class CategoricalTicks extends CustomType {
+  constructor(values2) {
+    super();
+    this.values = values2;
+  }
+}
+class Ceiling extends CustomType {
+}
+var Rounding$Ceiling$const = new Ceiling;
+
+class Round extends CustomType {
+}
+var Rounding$Round$const = new Round;
+var default_inferred_ticks = 5;
+function pick(limit, value) {
+  if (limit instanceof Fixed) {
+    let value$1 = limit.value;
+    return value$1;
+  } else {
+    return value;
+  }
+}
+function generate_ints_loop(loop$current, loop$end, loop$step, loop$acc) {
+  while (true) {
+    let current = loop$current;
+    let end = loop$end;
+    let step = loop$step;
+    let acc = loop$acc;
+    let $ = current > end;
+    if ($) {
+      return reverse(acc);
+    } else {
+      loop$current = current + step;
+      loop$end = end;
+      loop$step = step;
+      loop$acc = prepend(current, acc);
+    }
+  }
+}
+function generate_ints(current, end, step) {
+  let $ = step === 0;
+  if ($) {
+    return List$Empty$const;
+  } else {
+    return generate_ints_loop(current, end, step, List$Empty$const);
+  }
+}
+function update2(loop$value, loop$step, loop$should_stop) {
+  while (true) {
+    let value = loop$value;
+    let step = loop$step;
+    let should_stop = loop$should_stop;
+    let $ = should_stop(value);
+    if ($) {
+      return value;
+    } else {
+      loop$value = step(value);
+      loop$step = step;
+      loop$should_stop = should_stop;
+    }
+  }
+}
+function log_10(n) {
+  let $ = n <= 0;
+  if ($) {
+    return new Error(undefined);
+  } else {
+    return new Ok(log10(n));
+  }
+}
+function nice_number(number, rounding) {
+  let number$1 = absolute_value(number);
+  return guard(number$1 === 0, 0, () => {
+    let $ = log_10(number$1);
+    let log_10_of_n;
+    if ($ instanceof Ok) {
+      log_10_of_n = $[0];
+    } else {
+      throw makeError("let_assert", FILEPATH, "gerbil/axis", 1296, "nice_number", "Pattern match failed, no pattern matched the value.", {
+        value: $,
+        start: 55313,
+        end: 55356,
+        pattern_start: 55324,
+        pattern_end: 55339
+      });
+    }
+    let k = floor(log_10_of_n);
+    let $1 = power2(10, k);
+    let ten_to_the_k;
+    if ($1 instanceof Ok) {
+      ten_to_the_k = $1[0];
+    } else {
+      throw makeError("let_assert", FILEPATH, "gerbil/axis", 1298, "nice_number", "Pattern match failed, no pattern matched the value.", {
+        value: $1,
+        start: 55394,
+        end: 55444,
+        pattern_start: 55405,
+        pattern_end: 55421
+      });
+    }
+    let m = divideFloat(number$1, ten_to_the_k);
+    let _block;
+    if (rounding instanceof Ceiling) {
+      {
+        if (m <= 1) {
+          _block = 1;
+        } else if (m <= 2) {
+          _block = 2;
+        } else if (m <= 5) {
+          _block = 5;
+        } else {
+          _block = 10;
+        }
+      }
+    } else {
+      {
+        if (m < 1.5) {
+          _block = 1;
+        } else if (m < 3) {
+          _block = 2;
+        } else if (m < 7) {
+          _block = 5;
+        } else {
+          _block = 10;
+        }
+      }
+    }
+    let pretty_m = _block;
+    return pretty_m * ten_to_the_k;
+  });
+}
+function infer_int_ticks(steps, min3, max4) {
+  let steps$1 = max2(steps, 2);
+  let range = nice_number(identity(max4.value - min3.value), Rounding$Ceiling$const);
+  let step = nice_number(divideFloat(range, identity(steps$1 - 1)), Rounding$Round$const);
+  let start5 = round2(floor(divideFloat(identity(min3.value), step)) * step);
+  let end = round2(ceiling(divideFloat(identity(max4.value), step)) * step);
+  let step$1 = round2(step);
+  let min$1 = pick(min3, start5);
+  let max$1 = pick(max4, end);
+  let start$1 = update2(start5, (n) => {
+    return n + step$1;
+  }, (n) => {
+    return n >= min$1;
+  });
+  let end$1 = update2(end, (n) => {
+    return n - step$1;
+  }, (n) => {
+    return n <= max$1;
+  });
+  let ticks$1 = generate_ints(start$1, end$1, step$1);
+  return [ticks$1, min$1, max$1];
+}
+function int4() {
+  return new NonCategorical(Option$None$const, Option$None$const, Option$None$const, new Some(new InferContinuousTicks(default_inferred_ticks)), new Some((_, _1) => {
+    return to_string;
+  }), identity, compare, infer_int_ticks);
+}
+function generate_loop(loop$current, loop$max, loop$next, loop$compare, loop$ticks) {
+  while (true) {
+    let current = loop$current;
+    let max4 = loop$max;
+    let next = loop$next;
+    let compare5 = loop$compare;
+    let ticks = loop$ticks;
+    let $ = compare5(current, max4);
+    if ($ instanceof Lt) {
+      let new_current = next(current);
+      let $1 = compare5(new_current, current);
+      if ($1 instanceof Lt) {
+        return reverse(ticks);
+      } else if ($1 instanceof Eq) {
+        return reverse(ticks);
+      } else {
+        loop$current = new_current;
+        loop$max = max4;
+        loop$next = next;
+        loop$compare = compare5;
+        loop$ticks = prepend(current, ticks);
+      }
+    } else if ($ instanceof Eq) {
+      let new_current = next(current);
+      let $1 = compare5(new_current, current);
+      if ($1 instanceof Lt) {
+        return reverse(ticks);
+      } else if ($1 instanceof Eq) {
+        return reverse(ticks);
+      } else {
+        loop$current = new_current;
+        loop$max = max4;
+        loop$next = next;
+        loop$compare = compare5;
+        loop$ticks = prepend(current, ticks);
+      }
+    } else {
+      return reverse(ticks);
+    }
+  }
+}
+function generate(min3, max4, next, compare5) {
+  let $ = compare5(min3, max4);
+  if ($ instanceof Lt) {
+    return generate_loop(min3, max4, next, compare5, List$Empty$const);
+  } else if ($ instanceof Eq) {
+    return List$Empty$const;
+  } else {
+    return List$Empty$const;
+  }
+}
+function categorical() {
+  return new Categorical(Option$None$const, CategoricalValues$InferCategoricalValues$const, Option$None$const);
+}
+function max4(axis, max5) {
+  if (axis instanceof NonCategorical) {
+    return new NonCategorical(axis.labels_gutter, axis.min, new Some(max5), axis.ticks, axis.label, axis.to_float, axis.compare, axis.infer_ticks);
+  } else {
+    return axis;
+  }
+}
+function show_labels(axis, label) {
+  if (axis instanceof NonCategorical) {
+    return new NonCategorical(axis.labels_gutter, axis.min, axis.max, axis.ticks, new Some((_, _1) => {
+      return label;
+    }), axis.to_float, axis.compare, axis.infer_ticks);
+  } else {
+    return new Categorical(axis.labels_gutter, axis.values, new Some(label));
+  }
+}
+function greater(a, b, compare5) {
+  let $ = compare5(a, b);
+  if ($ instanceof Lt) {
+    return b;
+  } else if ($ instanceof Eq) {
+    return a;
+  } else {
+    return a;
+  }
+}
+function find_max(list3, compare5) {
+  if (list3 instanceof Empty) {
+    return new Error(undefined);
+  } else {
+    let point = list3.head;
+    let rest = list3.tail;
+    let _pipe = fold2(rest, point, (max5, point2) => {
+      return greater(max5, point2, compare5);
+    });
+    return new Ok(_pipe);
+  }
+}
+function smaller(a, b, compare5) {
+  let $ = compare5(a, b);
+  if ($ instanceof Lt) {
+    return a;
+  } else if ($ instanceof Eq) {
+    return a;
+  } else {
+    return b;
+  }
+}
+function find_min(list3, compare5) {
+  if (list3 instanceof Empty) {
+    return new Error(undefined);
+  } else {
+    let point = list3.head;
+    let rest = list3.tail;
+    let _pipe = fold2(rest, point, (min3, point2) => {
+      return smaller(min3, point2, compare5);
+    });
+    return new Ok(_pipe);
+  }
+}
+function min_max_loop(loop$compare, loop$list, loop$min, loop$max) {
+  while (true) {
+    let compare5 = loop$compare;
+    let list3 = loop$list;
+    let min3 = loop$min;
+    let max5 = loop$max;
+    if (list3 instanceof Empty) {
+      return [min3, max5];
+    } else {
+      let first2 = list3.head;
+      let rest = list3.tail;
+      let min$1 = smaller(min3, first2, compare5);
+      let max$1 = greater(max5, first2, compare5);
+      loop$compare = compare5;
+      loop$list = rest;
+      loop$min = min$1;
+      loop$max = max$1;
+    }
+  }
+}
+function find_min_max(list3, compare5) {
+  if (list3 instanceof Empty) {
+    return new Error(undefined);
+  } else {
+    let point = list3.head;
+    let rest = list3.tail;
+    return new Ok(min_max_loop(compare5, rest, point, point));
+  }
+}
+function infer_range(min3, max5, compare5, points) {
+  if (min3 instanceof Some) {
+    if (max5 instanceof Some) {
+      let min$1 = min3[0];
+      let max$1 = max5[0];
+      return new Ok([new Fixed(min$1), new Fixed(max$1)]);
+    } else {
+      let min$1 = min3[0];
+      return try$(find_max(points, compare5), (max6) => {
+        return new Ok([new Fixed(min$1), new Negotiable(max6)]);
+      });
+    }
+  } else if (max5 instanceof Some) {
+    let max$1 = max5[0];
+    return try$(find_min(points, compare5), (min4) => {
+      return new Ok([new Negotiable(min4), new Fixed(max$1)]);
+    });
+  } else {
+    return try$(find_min_max(points, compare5), (_use0) => {
+      let min$1 = _use0[0];
+      let max$1 = _use0[1];
+      return new Ok([new Negotiable(min$1), new Negotiable(max$1)]);
+    });
+  }
+}
+function generate_ticks(axis, points) {
+  if (axis instanceof NonCategorical) {
+    let min$1 = axis.min;
+    let max$1 = axis.max;
+    let ticks$1 = axis.ticks;
+    let to_float = axis.to_float;
+    let compare5 = axis.compare;
+    let infer_ticks$1 = axis.infer_ticks;
+    return map4(infer_range(min$1, max$1, compare5, points), (_use0) => {
+      let min$2 = _use0[0];
+      let max$2 = _use0[1];
+      if (ticks$1 instanceof Some) {
+        let $ = ticks$1[0];
+        if ($ instanceof InferContinuousTicks) {
+          let preferred_count = $.preferred_count;
+          let $1 = infer_ticks$1(preferred_count, min$2, max$2);
+          let values2 = $1[0];
+          let min$3 = $1[1];
+          let max$3 = $1[2];
+          return new NonCategoricalTicks(values2, to_float, min$3, max$3);
+        } else {
+          let next = $.next;
+          let min$3 = min$2.value;
+          let max$3 = max$2.value;
+          let values2 = generate(min$3, max$3, next, compare5);
+          return new NonCategoricalTicks(values2, to_float, min$3, max$3);
+        }
+      } else {
+        return new NonCategoricalTicks(List$Empty$const, to_float, min$2.value, max$2.value);
+      }
+    });
+  } else {
+    let values2 = axis.values;
+    if (values2 instanceof InferCategoricalValues) {
+      return new Ok(new CategoricalTicks(reverse(unique(points))));
+    } else {
+      let values$1 = values2.values;
+      return new Ok(new CategoricalTicks(values$1));
+    }
+  }
+}
+function labelling_function(axis, ticks) {
+  if (axis instanceof NonCategorical) {
+    let $ = axis.label;
+    if ($ instanceof Some) {
+      let label = $[0];
+      let $1 = ticks.values;
+      if ($1 instanceof Empty) {
+        return Option$None$const;
+      } else {
+        let $2 = $1.tail;
+        if ($2 instanceof Empty) {
+          let a = $1.head;
+          return new Some(label(a, a));
+        } else {
+          let $3 = $2.tail;
+          if ($3 instanceof Empty) {
+            let a = $1.head;
+            let b = $2.head;
+            return new Some(label(a, b));
+          } else {
+            let a = $2.head;
+            let b = $3.head;
+            return new Some(label(a, b));
+          }
+        }
+      }
+    } else {
+      return Option$None$const;
+    }
+  } else {
+    let $ = axis.label;
+    if ($ instanceof Some) {
+      let label = $[0];
+      return new Some(label);
+    } else {
+      return Option$None$const;
+    }
+  }
+}
+function linear_scale(to_float, min3, max5, min_output, max_output) {
+  let min$1 = to_float(min3);
+  let max$1 = to_float(max5);
+  return (x) => {
+    return min_output + divideFloat((to_float(x) - min$1) * (max_output - min_output), max$1 - min$1);
+  };
+}
+function ruler(ticks, min_output, max_output) {
+  if (ticks instanceof NonCategoricalTicks) {
+    let to_float = ticks.to_float;
+    let min$1 = ticks.min;
+    let max$1 = ticks.max;
+    let place_point = linear_scale(to_float, min$1, max$1, min_output, max_output);
+    let _block;
+    let $ = min_output < max_output;
+    if ($) {
+      _block = (value) => {
+        let result = place_point(value);
+        return [result - 5, result + 5];
+      };
+    } else {
+      _block = (value) => {
+        let result = place_point(value);
+        return [result + 5, result - 5];
+      };
+    }
+    let place_bar = _block;
+    return new Ruler(place_point, place_point, place_bar, 10);
+  } else {
+    let values2 = ticks.values;
+    let space = max_output - min_output;
+    let step = divideFloat(space, identity(length(values2)));
+    let _block;
+    {
+      let acc = [min_output, make()];
+      _block = fold2(values2, acc, (_use0, value) => {
+        let bin_start = _use0[0];
+        let bins = _use0[1];
+        let bin_end = bin_start + step;
+        let bins$1 = insert(bins, value, [bin_start, bin_end]);
+        return [bin_end, bins$1];
+      });
+    }
+    let $ = _block;
+    let value_to_bin = $[1];
+    let padding = step / 10;
+    return new Ruler((value) => {
+      let $1 = get(value_to_bin, value);
+      if ($1 instanceof Ok) {
+        let start5 = $1[0][0];
+        let end = $1[0][1];
+        return (start5 + end) / 2;
+      } else {
+        return 0;
+      }
+    }, (value) => {
+      let $1 = get(value_to_bin, value);
+      if ($1 instanceof Ok) {
+        let start5 = $1[0][0];
+        return start5;
+      } else {
+        return 0;
+      }
+    }, (value) => {
+      let $1 = get(value_to_bin, value);
+      if ($1 instanceof Ok) {
+        let min$1 = $1[0][0];
+        let max$1 = $1[0][1];
+        return [min$1 + padding, max$1 - padding];
+      } else {
+        return [0, 0];
+      }
+    }, step);
+  }
+}
+function has_labels(axis) {
+  if (axis instanceof NonCategorical) {
+    if (axis.label instanceof Some) {
+      return true;
+    } else {
+      return false;
+    }
+  } else if (axis.label instanceof Some) {
+    return true;
+  } else {
+    return false;
+  }
+}
+function is_categorical(axis) {
+  if (axis instanceof NonCategorical) {
+    return false;
+  } else {
+    return true;
+  }
+}
+function internal_labels_gutter(axis) {
+  return axis.labels_gutter;
+}
+
+// build/dev/javascript/lustre/lustre/element/svg.mjs
+var namespace = "http://www.w3.org/2000/svg";
+function circle(attrs) {
+  return namespaced(namespace, "circle", attrs, empty_list);
+}
+function line(attrs) {
+  return namespaced(namespace, "line", attrs, empty_list);
+}
+function rect(attrs) {
+  return namespaced(namespace, "rect", attrs, empty_list);
+}
+function g(attrs, children) {
+  return namespaced(namespace, "g", attrs, children);
+}
+function path(attrs) {
+  return namespaced(namespace, "path", attrs, empty_list);
+}
+function text4(attrs, content) {
+  return namespaced(namespace, "text", attrs, prepend(text2(content), List$Empty$const));
+}
+
+// build/dev/javascript/gerbil/gerbil/internal/svg_attribute.mjs
+function view_box(x0, y0, width, height) {
+  return attribute2("viewBox", float_to_string(x0) + " " + float_to_string(y0) + " " + float_to_string(width) + " " + float_to_string(height));
+}
+function x1(value) {
+  return attribute2("x1", float_to_string(value));
+}
+function y1(value) {
+  return attribute2("y1", float_to_string(value));
+}
+function x2(value) {
+  return attribute2("x2", float_to_string(value));
+}
+function y2(value) {
+  return attribute2("y2", float_to_string(value));
+}
+function stroke(colour) {
+  return attribute2("stroke", colour);
+}
+function stroke_width(value) {
+  return attribute2("stroke-width", value);
+}
+function x(position) {
+  return attribute2("x", float_to_string(position));
+}
+function y(position) {
+  return attribute2("y", float_to_string(position));
+}
+function text_anchor(value) {
+  return attribute2("text-anchor", value);
+}
+function dominant_baseline(baseline) {
+  return attribute2("dominant-baseline", baseline);
+}
+function cx(cx2) {
+  return attribute2("cx", float_to_string(cx2));
+}
+function cy(cy2) {
+  return attribute2("cy", float_to_string(cy2));
+}
+function r(radius) {
+  return attribute2("r", float_to_string(radius));
+}
+function d(value) {
+  return attribute2("d", value);
+}
+function fill(fill2) {
+  return attribute2("fill", fill2);
+}
+function stroke_dasharray(list3) {
+  return attribute2("stroke-dasharray", (() => {
+    let _pipe = map2(list3, to_string);
+    return join(_pipe, " ");
+  })());
+}
+function stroke_linecap(value) {
+  return attribute2("stroke-linecap", value);
+}
+function font_size(size3) {
+  return attribute2("font-size", float_to_string(size3));
+}
+function width(width2) {
+  return attribute2("width", float_to_string(width2));
+}
+function height(height2) {
+  return attribute2("height", float_to_string(height2));
+}
+
+// build/dev/javascript/gerbil/gerbil/chart.mjs
+class Chart extends CustomType {
+  constructor(x3, y3, plots, width2, height2) {
+    super();
+    this.x = x3;
+    this.y = y3;
+    this.plots = plots;
+    this.width = width2;
+    this.height = height2;
+  }
+}
+
+class Points extends CustomType {
+  constructor(attributes, points) {
+    super();
+    this.attributes = attributes;
+    this.points = points;
+  }
+}
+
+class Line extends CustomType {
+  constructor(attributes, points) {
+    super();
+    this.attributes = attributes;
+    this.points = points;
+  }
+}
+
+class VerticalBars extends CustomType {
+  constructor(attributes, bars) {
+    super();
+    this.attributes = attributes;
+    this.bars = bars;
+  }
+}
+
+class HorizontalBars extends CustomType {
+  constructor(attributes, bars) {
+    super();
+    this.attributes = attributes;
+    this.bars = bars;
+  }
+}
+
+class VerticalBand extends CustomType {
+  constructor(attributes, from2, to) {
+    super();
+    this.attributes = attributes;
+    this.from = from2;
+    this.to = to;
+  }
+}
+class Bar extends CustomType {
+  constructor(category, start5, end, attributes) {
+    super();
+    this.category = category;
+    this.start = start5;
+    this.end = end;
+    this.attributes = attributes;
+  }
+}
+class Sizes extends CustomType {
+  constructor(chart, ticks, font, y_labels, x_labels) {
+    super();
+    this.chart = chart;
+    this.ticks = ticks;
+    this.font = font;
+    this.y_labels = y_labels;
+    this.x_labels = x_labels;
+  }
+}
+
+class Box extends CustomType {
+  constructor(top, right, bottom, left) {
+    super();
+    this.top = top;
+    this.right = right;
+    this.bottom = bottom;
+    this.left = left;
+  }
+}
+
+class YLabels extends CustomType {
+  constructor(x3) {
+    super();
+    this.x = x3;
+  }
+}
+
+class XLabels extends CustomType {
+  constructor(y3) {
+    super();
+    this.y = y3;
+  }
+}
+var label_colour = "var(--label-colour, #b5b5b5)";
+var plot_colour = "var(--plot-colour, #fe2865)";
+var horizontal_band_plot_class = "band";
+var vertical_band_plot_class = "band";
+var point_class = "point";
+var points_plot_class = "points";
+var line_plot_class = "line";
+var bar_height_css_variable = "--bar-height";
+var bar_width_css_variable = "--bar-width";
+var vertical_bar_class = "bar";
+var vertical_bars_plot_class = "bars";
+var horizontal_bar_class = "bar";
+var horizontal_bars_plot_class = "bars";
+var y_tick_element_class = "tick y";
+var y_tick_colour = "var(--y-tick-colour, #eaeaea)";
+var y_label_element_class = "label y";
+var x_tick_element_class = "tick x";
+var x_tick_colour = "var(--x-tick-colour, #dddddd)";
+var x_label_element_class = "label x";
+var tick_overshoot = 8;
+var font = 13;
+var x_label_margin = 6;
+var y_label_margin = 6;
+function new$5(x3, y3) {
+  return new Chart(x3, y3, List$Empty$const, 500, 250);
+}
+function add5(chart, plot) {
+  return new Chart(chart.x, chart.y, prepend(plot, chart.plots), chart.width, chart.height);
+}
+function vertical_bars(attributes, bars) {
+  return new VerticalBars(attributes, bars);
+}
+function bar(category, start5, end, attributes) {
+  return new Bar(category, start5, end, attributes);
+}
+function y_labels_element(sizes, labels) {
+  return g(prepend(fill(label_colour), prepend(font_size(sizes.font), prepend(text_anchor("end"), prepend(style("font-variant-numeric", "tabular-nums"), List$Empty$const)))), labels);
+}
+function x_labels_element(sizes, labels) {
+  return g(prepend(fill(label_colour), prepend(font_size(sizes.font), prepend(text_anchor("middle"), prepend(style("font-variant-numeric", "tabular-nums"), List$Empty$const)))), labels);
+}
+function horizontal_band_element(attributes, from2, to, ruler_y, sizes) {
+  let _block;
+  if (from2 instanceof Some) {
+    let from$1 = from2[0];
+    _block = ruler_y.place_point(from$1);
+  } else {
+    _block = sizes.chart.bottom;
+  }
+  let bottom = _block;
+  let _block$1;
+  if (to instanceof Some) {
+    let to$1 = to[0];
+    _block$1 = ruler_y.place_point(to$1);
+  } else {
+    _block$1 = sizes.ticks.top;
+  }
+  let top = _block$1;
+  return g(prepend(class$(horizontal_band_plot_class), attributes), prepend(rect(prepend(y(min(bottom, top)), prepend(x(sizes.ticks.left), prepend(attribute2("opacity", "0.15"), prepend(fill(plot_colour), prepend(height(absolute_value(top - bottom)), prepend(width(sizes.ticks.right - sizes.ticks.left), List$Empty$const))))))), prepend((() => {
+    if (to instanceof Some) {
+      return line(prepend(x1(sizes.ticks.left), prepend(y1(top), prepend(x2(sizes.ticks.right), prepend(y2(top), prepend(stroke(plot_colour), prepend(stroke_width("1.5px"), prepend(stroke_linecap("round"), prepend(stroke_dasharray(prepend(4, List$Empty$const)), prepend(fill("none"), List$Empty$const))))))))));
+    } else {
+      return none3();
+    }
+  })(), prepend((() => {
+    if (from2 instanceof Some) {
+      return line(prepend(x1(sizes.ticks.left), prepend(y1(bottom), prepend(x2(sizes.ticks.right), prepend(y2(bottom), prepend(stroke(plot_colour), prepend(stroke_width("1.5px"), prepend(stroke_linecap("round"), prepend(stroke_dasharray(prepend(4, List$Empty$const)), prepend(fill("none"), List$Empty$const))))))))));
+    } else {
+      return none3();
+    }
+  })(), List$Empty$const))));
+}
+function vertical_band_element(attributes, from2, to, ruler_x, sizes) {
+  let _block;
+  if (from2 instanceof Some) {
+    let from$1 = from2[0];
+    _block = ruler_x.place_point(from$1);
+  } else {
+    _block = sizes.ticks.left;
+  }
+  let left = _block;
+  let _block$1;
+  if (to instanceof Some) {
+    let to$1 = to[0];
+    _block$1 = ruler_x.place_point(to$1);
+  } else {
+    _block$1 = sizes.ticks.right;
+  }
+  let right = _block$1;
+  return g(prepend(class$(vertical_band_plot_class), attributes), prepend(rect(prepend(x(min(left, right)), prepend(y(sizes.ticks.top), prepend(attribute2("opacity", "0.15"), prepend(fill(plot_colour), prepend(width(absolute_value(right - left)), prepend(height(absolute_value(sizes.chart.bottom - sizes.ticks.top)), List$Empty$const))))))), prepend((() => {
+    if (to instanceof Some) {
+      return line(prepend(x1(right), prepend(y1(sizes.ticks.top), prepend(x2(right), prepend(y2(sizes.chart.bottom), prepend(stroke(plot_colour), prepend(stroke_width("1.5px"), prepend(stroke_linecap("round"), prepend(stroke_dasharray(prepend(4, List$Empty$const)), prepend(fill("none"), List$Empty$const))))))))));
+    } else {
+      return none3();
+    }
+  })(), prepend((() => {
+    if (from2 instanceof Some) {
+      return line(prepend(x1(left), prepend(y1(sizes.ticks.top), prepend(x2(left), prepend(y2(sizes.chart.bottom), prepend(stroke(plot_colour), prepend(stroke_width("1.5px"), prepend(stroke_linecap("round"), prepend(stroke_dasharray(prepend(4, List$Empty$const)), prepend(fill("none"), List$Empty$const))))))))));
+    } else {
+      return none3();
+    }
+  })(), List$Empty$const))));
+}
+function points_element(attributes, points, ruler_x, ruler_y) {
+  return g(prepend(class$(points_plot_class), attributes), map2(points, (point) => {
+    let x3 = point.x;
+    let y3 = point.y;
+    let attributes$1 = point.attributes;
+    return circle(prepend(class$(point_class), prepend(cx(ruler_x.place_point(x3)), prepend(cy(ruler_y.place_point(y3)), prepend(fill("white"), prepend(stroke(plot_colour), prepend(stroke_width("2px"), prepend(r(3), attributes$1))))))));
+  }));
+}
+function line_element(attributes, points, ruler_x, ruler_y) {
+  if (points instanceof Empty) {
+    return none3();
+  } else {
+    let first2 = points.head;
+    let rest = points.tail;
+    let point_to_string = (point) => {
+      let x3 = point.x;
+      let y3 = point.y;
+      let x$1 = ruler_x.place_point(x3);
+      let y$1 = ruler_y.place_point(y3);
+      return float_to_string(x$1) + " " + float_to_string(y$1);
+    };
+    let path2 = fold2(rest, "M " + point_to_string(first2), (path3, point) => {
+      return path3 + " L " + point_to_string(point);
+    });
+    return path(prepend(class$(line_plot_class), prepend(stroke(plot_colour), prepend(stroke_width("2px"), prepend(stroke_linecap("round"), prepend(fill("none"), prepend(d(path2), attributes)))))));
+  }
+}
+function vertical_bars_element(attributes, bars, ruler_x, ruler_y) {
+  return g(prepend(class$(vertical_bars_plot_class), attributes), map2(bars, (bar2) => {
+    let category = bar2.category;
+    let start5 = bar2.start;
+    let end = bar2.end;
+    let attributes$1 = bar2.attributes;
+    let $ = ruler_x.place_bar(category);
+    let bar_start = $[0];
+    let bar_end = $[1];
+    let y_start = ruler_y.place_point(end);
+    let y_end = ruler_y.place_point(start5);
+    let height2 = absolute_value(y_end - y_start);
+    let width2 = bar_end - bar_start;
+    return rect(prepend(class$(vertical_bar_class), prepend(x(bar_start), prepend(y(min(y_start, y_end)), prepend(fill(plot_colour), prepend(width(width2), prepend(height(height2), prepend(attribute2("rx", "5"), prepend(style(bar_width_css_variable, float_to_string(width2) + "px"), prepend(style(bar_height_css_variable, float_to_string(height2) + "px"), attributes$1))))))))));
+  }));
+}
+function horizontal_bars_element(attributes, bars, ruler_x, ruler_y) {
+  return g(prepend(class$(horizontal_bars_plot_class), attributes), map2(bars, (bar2) => {
+    let category = bar2.category;
+    let start5 = bar2.start;
+    let end = bar2.end;
+    let attributes$1 = bar2.attributes;
+    let $ = ruler_y.place_bar(category);
+    let bar_start = $[0];
+    let bar_end = $[1];
+    let x_start = ruler_x.place_point(start5);
+    let x_end = ruler_x.place_point(end);
+    let height2 = absolute_value(bar_start - bar_end);
+    let width2 = x_end - x_start;
+    return rect(prepend(class$(horizontal_bar_class), prepend(y(bar_end), prepend(x(x_start), prepend(fill(plot_colour), prepend(height(height2), prepend(width(width2), prepend(style(bar_width_css_variable, float_to_string(width2) + "px"), prepend(style(bar_height_css_variable, float_to_string(height2) + "px"), prepend(attribute2("rx", "5"), attributes$1))))))))));
+  }));
+}
+function plot_element(plot, ruler_x, ruler_y, sizes) {
+  if (plot instanceof Points) {
+    let attributes = plot.attributes;
+    let points$1 = plot.points;
+    return points_element(attributes, points$1, ruler_x, ruler_y);
+  } else if (plot instanceof Line) {
+    let attributes = plot.attributes;
+    let points$1 = plot.points;
+    return line_element(attributes, points$1, ruler_x, ruler_y);
+  } else if (plot instanceof VerticalBars) {
+    let attributes = plot.attributes;
+    let bars = plot.bars;
+    return vertical_bars_element(attributes, bars, ruler_x, ruler_y);
+  } else if (plot instanceof HorizontalBars) {
+    let attributes = plot.attributes;
+    let bars = plot.bars;
+    return horizontal_bars_element(attributes, bars, ruler_x, ruler_y);
+  } else if (plot instanceof VerticalBand) {
+    let attributes = plot.attributes;
+    let from2 = plot.from;
+    let to = plot.to;
+    return vertical_band_element(attributes, from2, to, ruler_x, sizes);
+  } else {
+    let attributes = plot.attributes;
+    let from2 = plot.from;
+    let to = plot.to;
+    return horizontal_band_element(attributes, from2, to, ruler_y, sizes);
+  }
+}
+function reverse_map_loop(loop$list, loop$fun, loop$acc) {
+  while (true) {
+    let list3 = loop$list;
+    let fun = loop$fun;
+    let acc = loop$acc;
+    if (list3 instanceof Empty) {
+      return acc;
+    } else {
+      let first2 = list3.head;
+      let rest = list3.tail;
+      loop$list = rest;
+      loop$fun = fun;
+      loop$acc = prepend(fun(first2), acc);
+    }
+  }
+}
+function reverse_map(list3, fun) {
+  return reverse_map_loop(list3, fun, List$Empty$const);
+}
+function y_tick_element(y3, sizes) {
+  return line(prepend(class$(y_tick_element_class), prepend(x1(sizes.ticks.left), prepend(y1(y3), prepend(x2(sizes.ticks.right), prepend(y2(y3), List$Empty$const))))));
+}
+function y_ticks_element(ticks) {
+  return g(prepend(stroke_linecap("round"), prepend(stroke(y_tick_colour), List$Empty$const)), ticks);
+}
+function y_label_element(y3, label, sizes) {
+  return text4(prepend(class$(y_label_element_class), prepend(x(sizes.y_labels.x), prepend(y(y3), prepend(dominant_baseline("middle"), List$Empty$const)))), label);
+}
+function map_together_loop(loop$xs, loop$ys, loop$mapper, loop$bs, loop$cs) {
+  while (true) {
+    let xs = loop$xs;
+    let ys = loop$ys;
+    let mapper = loop$mapper;
+    let bs = loop$bs;
+    let cs = loop$cs;
+    if (xs instanceof Empty) {
+      return [reverse(bs), reverse(cs)];
+    } else if (ys instanceof Empty) {
+      return [reverse(bs), reverse(cs)];
+    } else {
+      let x3 = xs.head;
+      let xs$1 = xs.tail;
+      let y3 = ys.head;
+      let ys$1 = ys.tail;
+      let $ = mapper(x3, y3);
+      let b = $[0];
+      let c = $[1];
+      loop$xs = xs$1;
+      loop$ys = ys$1;
+      loop$mapper = mapper;
+      loop$bs = prepend(b, bs);
+      loop$cs = prepend(c, cs);
+    }
+  }
+}
+function map_together(one, other, mapper) {
+  return map_together_loop(one, other, mapper, List$Empty$const, List$Empty$const);
+}
+function x_tick_element(x3, sizes) {
+  return line(prepend(class$(x_tick_element_class), prepend(x1(x3), prepend(y1(sizes.ticks.top), prepend(x2(x3), prepend(y2(sizes.ticks.bottom), List$Empty$const))))));
+}
+function x_ticks_element(ticks) {
+  return g(prepend(stroke_linecap("round"), prepend(stroke_dasharray(prepend(2, prepend(3, List$Empty$const))), prepend(stroke(x_tick_colour), List$Empty$const))), ticks);
+}
+function x_label_element(x3, label, sizes) {
+  return text4(prepend(class$(x_label_element_class), prepend(x(x3), prepend(y(sizes.x_labels.y), prepend(dominant_baseline("hanging"), List$Empty$const)))), label);
+}
+function entirely_numeric(loop$label) {
+  while (true) {
+    let label = loop$label;
+    let $ = label.charCodeAt(0);
+    if ($ === 45) {
+      let rest = label.slice(1);
+      loop$label = rest;
+    } else if ($ === 46) {
+      let rest = label.slice(1);
+      loop$label = rest;
+    } else if ($ === 58) {
+      let rest = label.slice(1);
+      loop$label = rest;
+    } else if ($ === 43) {
+      let rest = label.slice(1);
+      loop$label = rest;
+    } else if ($ === 48) {
+      let rest = label.slice(1);
+      loop$label = rest;
+    } else if ($ === 49) {
+      let rest = label.slice(1);
+      loop$label = rest;
+    } else if ($ === 50) {
+      let rest = label.slice(1);
+      loop$label = rest;
+    } else if ($ === 51) {
+      let rest = label.slice(1);
+      loop$label = rest;
+    } else if ($ === 52) {
+      let rest = label.slice(1);
+      loop$label = rest;
+    } else if ($ === 53) {
+      let rest = label.slice(1);
+      loop$label = rest;
+    } else if ($ === 54) {
+      let rest = label.slice(1);
+      loop$label = rest;
+    } else if ($ === 55) {
+      let rest = label.slice(1);
+      loop$label = rest;
+    } else if ($ === 56) {
+      let rest = label.slice(1);
+      loop$label = rest;
+    } else if ($ === 57) {
+      let rest = label.slice(1);
+      loop$label = rest;
+    } else if (label === "") {
+      return true;
+    } else {
+      return false;
+    }
+  }
+}
+function guess_label_length(label, font2) {
+  let $ = entirely_numeric(label);
+  if ($) {
+    return identity(byte_size(label)) * font2;
+  } else {
+    return identity(byte_size(label)) * font2 * 0.5;
+  }
+}
+function sizes(longest_y_label, first_x_label, last_x_label, x3, y3, chart) {
+  let width2 = identity(chart.width);
+  let height2 = identity(chart.height);
+  let x_labels = has_labels(x3);
+  let y_categorical = is_categorical(y3);
+  let x_categorical = is_categorical(x3);
+  let y_labels = has_labels(y3);
+  let _block;
+  let $ = internal_labels_gutter(y3);
+  if ($ instanceof Some) {
+    let gutter = $[0];
+    _block = identity(gutter);
+  } else {
+    if (x_categorical) {
+      _block = guess_label_length(longest_y_label, font);
+    } else {
+      let y_label_length = guess_label_length(longest_y_label, font);
+      let x_label_length = guess_label_length(first_x_label, font);
+      let overflow_to_the_left = x_label_length / 2 - tick_overshoot;
+      _block = max(overflow_to_the_left, y_label_length);
+    }
+  }
+  let y_labels_gutter = _block;
+  let _block$1;
+  if (y_labels) {
+    _block$1 = y_labels_gutter + y_label_margin + tick_overshoot;
+  } else {
+    _block$1 = tick_overshoot;
+  }
+  let chart_left = _block$1;
+  let _block$2;
+  let $1 = internal_labels_gutter(x3);
+  if ($1 instanceof Some) {
+    let gutter = $1[0];
+    _block$2 = identity(gutter);
+  } else {
+    _block$2 = font * 1.6;
+  }
+  let x_labels_gutter = _block$2;
+  let _block$3;
+  if (x_labels) {
+    _block$3 = height2 - max(x_labels_gutter + x_label_margin, tick_overshoot);
+  } else {
+    _block$3 = height2 - tick_overshoot;
+  }
+  let chart_bottom = _block$3;
+  let chart_top = tick_overshoot;
+  let _block$4;
+  let $2 = !x_labels || x_categorical;
+  if ($2) {
+    _block$4 = width2 - tick_overshoot;
+  } else {
+    let label_size = guess_label_length(last_x_label, font);
+    _block$4 = width2 - max(tick_overshoot, label_size / 2);
+  }
+  let chart_right = _block$4;
+  let _block$5;
+  if (y_categorical) {
+    _block$5 = chart_left - y_label_margin - tick_overshoot;
+  } else {
+    _block$5 = chart_left - y_label_margin - tick_overshoot;
+  }
+  let y_labels_x = _block$5;
+  let _block$6;
+  if (x_categorical) {
+    _block$6 = chart_bottom + x_label_margin + tick_overshoot;
+  } else {
+    _block$6 = chart_bottom + x_label_margin + tick_overshoot;
+  }
+  let x_labels_y = _block$6;
+  return new Sizes(new Box(chart_top, chart_right, chart_bottom, chart_left), new Box(chart_top - tick_overshoot, chart_right + tick_overshoot, chart_bottom + tick_overshoot, chart_left - tick_overshoot), font, new YLabels(y_labels_x), new XLabels(x_labels_y));
+}
+function generate_y_labels(y_ticks, label_y) {
+  if (label_y instanceof Some) {
+    let label = label_y[0];
+    return map_fold(y_ticks.values, "", (longest, tick2) => {
+      let string4 = label(tick2);
+      let $ = byte_size(longest) > byte_size(string4);
+      if ($) {
+        return [longest, string4];
+      } else {
+        return [string4, string4];
+      }
+    });
+  } else {
+    return ["", List$Empty$const];
+  }
+}
+function generate_x_labels(x_ticks, label_x) {
+  if (label_x instanceof Some) {
+    let label = label_x[0];
+    return map_fold(x_ticks.values, "", (_, tick2) => {
+      let string4 = label(tick2);
+      return [string4, string4];
+    });
+  } else {
+    return ["", List$Empty$const];
+  }
+}
+function unwrap_or_empty_element(result, fun) {
+  if (result instanceof Ok) {
+    let value = result[0];
+    return fun(value);
+  } else {
+    return none3();
+  }
+}
+function unzip_plots(plots) {
+  return fold2(plots, [List$Empty$const, List$Empty$const], (acc, plot) => {
+    if (plot instanceof Points) {
+      let points$1 = plot.points;
+      return fold2(points$1, acc, (_use0, _use1) => {
+        let xs = _use0[0];
+        let ys = _use0[1];
+        let x3 = _use1.x;
+        let y3 = _use1.y;
+        return [prepend(x3, xs), prepend(y3, ys)];
+      });
+    } else if (plot instanceof Line) {
+      let points$1 = plot.points;
+      return fold2(points$1, acc, (_use0, _use1) => {
+        let xs = _use0[0];
+        let ys = _use0[1];
+        let x3 = _use1.x;
+        let y3 = _use1.y;
+        return [prepend(x3, xs), prepend(y3, ys)];
+      });
+    } else if (plot instanceof VerticalBars) {
+      let bars = plot.bars;
+      return fold2(bars, acc, (_use0, _use1) => {
+        let xs = _use0[0];
+        let ys = _use0[1];
+        let category = _use1.category;
+        let start5 = _use1.start;
+        let end = _use1.end;
+        return [
+          prepend(category, xs),
+          prepend(start5, prepend(end, ys))
+        ];
+      });
+    } else if (plot instanceof HorizontalBars) {
+      let bars = plot.bars;
+      return fold2(reverse(bars), acc, (_use0, _use1) => {
+        let xs = _use0[0];
+        let ys = _use0[1];
+        let category = _use1.category;
+        let start5 = _use1.start;
+        let end = _use1.end;
+        return [
+          prepend(start5, prepend(end, xs)),
+          prepend(category, ys)
+        ];
+      });
+    } else if (plot instanceof VerticalBand) {
+      let $ = plot.from;
+      if ($ instanceof Some) {
+        let $1 = plot.to;
+        if ($1 instanceof Some) {
+          let x12 = $[0];
+          let x22 = $1[0];
+          let xs = acc[0];
+          let ys = acc[1];
+          return [prepend(x12, prepend(x22, xs)), ys];
+        } else {
+          let x3 = $[0];
+          let xs = acc[0];
+          let ys = acc[1];
+          return [prepend(x3, xs), ys];
+        }
+      } else {
+        let $1 = plot.to;
+        if ($1 instanceof Some) {
+          let x3 = $1[0];
+          let xs = acc[0];
+          let ys = acc[1];
+          return [prepend(x3, xs), ys];
+        } else {
+          return acc;
+        }
+      }
+    } else {
+      let $ = plot.from;
+      if ($ instanceof Some) {
+        let $1 = plot.to;
+        if ($1 instanceof Some) {
+          let y12 = $[0];
+          let y22 = $1[0];
+          let xs = acc[0];
+          let ys = acc[1];
+          return [xs, prepend(y12, prepend(y22, ys))];
+        } else {
+          let y3 = $[0];
+          let xs = acc[0];
+          let ys = acc[1];
+          return [xs, prepend(y3, ys)];
+        }
+      } else {
+        let $1 = plot.to;
+        if ($1 instanceof Some) {
+          let y3 = $1[0];
+          let xs = acc[0];
+          let ys = acc[1];
+          return [xs, prepend(y3, ys)];
+        } else {
+          return acc;
+        }
+      }
+    }
+  });
+}
+function to_svg(chart) {
+  let x3 = chart.x;
+  let y3 = chart.y;
+  let plots = chart.plots;
+  let width2 = chart.width;
+  let height2 = chart.height;
+  let width$1 = identity(width2);
+  let height$1 = identity(height2);
+  let $ = unzip_plots(plots);
+  let xs = $[0];
+  let ys = $[1];
+  return unwrap_or_empty_element(generate_ticks(x3, xs), (x_ticks) => {
+    return unwrap_or_empty_element(generate_ticks(y3, ys), (y_ticks) => {
+      let label_x = labelling_function(x3, x_ticks);
+      let label_y = labelling_function(y3, y_ticks);
+      let $1 = generate_x_labels(x_ticks, label_x);
+      let last_x_label = $1[0];
+      let x_labels = $1[1];
+      let _block;
+      let _pipe = first(x_labels);
+      _block = unwrap(_pipe, "");
+      let first_x_label = _block;
+      let $2 = generate_y_labels(y_ticks, label_y);
+      let longest_y_label = $2[0];
+      let y_labels = $2[1];
+      let sizes$1 = sizes(longest_y_label, first_x_label, last_x_label, x3, y3, chart);
+      let ruler_x = ruler(x_ticks, sizes$1.chart.left, sizes$1.chart.right);
+      let ruler_y = ruler(y_ticks, sizes$1.chart.bottom, sizes$1.chart.top);
+      let $3 = map_together(x_labels, x_ticks.values, (label, tick2) => {
+        let $42 = is_categorical(x3);
+        if ($42) {
+          let x$1 = ruler_x.place_tick(tick2);
+          let label$1 = x_label_element(x$1 + ruler_x.bin_size / 2, label, sizes$1);
+          let tick$1 = x_tick_element(x$1, sizes$1);
+          return [label$1, tick$1];
+        } else {
+          let x$1 = ruler_x.place_tick(tick2);
+          let label$1 = x_label_element(x$1, label, sizes$1);
+          let tick$1 = x_tick_element(x$1, sizes$1);
+          return [label$1, tick$1];
+        }
+      });
+      let x_labels$1 = $3[0];
+      let x_ticks$1 = $3[1];
+      let _block$1;
+      let $4 = is_categorical(x3) && has_labels(x3);
+      if ($4) {
+        _block$1 = x_ticks_element(prepend(fragment2(x_ticks$1), prepend(x_tick_element(sizes$1.chart.right, sizes$1), List$Empty$const)));
+      } else {
+        _block$1 = x_ticks_element(x_ticks$1);
+      }
+      let x_ticks$2 = _block$1;
+      let $5 = map_together(y_labels, y_ticks.values, (label, tick2) => {
+        let $62 = is_categorical(y3);
+        if ($62) {
+          let y$1 = ruler_y.place_tick(tick2);
+          let label$1 = y_label_element(y$1 + ruler_y.bin_size / 2, label, sizes$1);
+          let tick$1 = y_tick_element(y$1, sizes$1);
+          return [label$1, tick$1];
+        } else {
+          let y$1 = ruler_y.place_tick(tick2);
+          let label$1 = y_label_element(y$1, label, sizes$1);
+          let tick$1 = y_tick_element(y$1, sizes$1);
+          return [label$1, tick$1];
+        }
+      });
+      let y_labels$1 = $5[0];
+      let y_ticks$1 = $5[1];
+      let _block$2;
+      let $6 = is_categorical(y3) && has_labels(y3);
+      if ($6) {
+        _block$2 = y_ticks_element(prepend(fragment2(y_ticks$1), prepend(y_tick_element(sizes$1.chart.top, sizes$1), List$Empty$const)));
+      } else {
+        _block$2 = y_ticks_element(y_ticks$1);
+      }
+      let y_ticks$2 = _block$2;
+      let plots$1 = reverse_map(plots, (_capture) => {
+        return plot_element(_capture, ruler_x, ruler_y, sizes$1);
+      });
+      return svg(prepend(view_box(0, 0, width$1, height$1), prepend(class$("gerbil"), List$Empty$const)), prepend(y_ticks$2, prepend(x_ticks$2, prepend(x_labels_element(sizes$1, x_labels$1), prepend(y_labels_element(sizes$1, y_labels$1), prepend(fragment2(plots$1), List$Empty$const))))));
+    });
   });
 }
 
@@ -7099,8 +7112,110 @@ function on_input(message) {
   }));
 }
 
-// build/dev/javascript/aol/example.mjs
-var p1 = `57
+// build/dev/javascript/aol/shared.mjs
+function one_problem(btn, txt, viz) {
+  return div(prepend(style("width", "500px"), prepend(style("padding", "10px"), List$Empty$const)), prepend(div(List$Empty$const, prepend(btn, prepend((() => {
+    if (txt instanceof Some) {
+      let txt$1 = txt[0];
+      return span(List$Empty$const, prepend(text3(txt$1), List$Empty$const));
+    } else {
+      return none3();
+    }
+  })(), List$Empty$const))), prepend(viz, List$Empty$const)));
+}
+function problem(day, button_a, answer_a, viz_a, button_b, answer_b, viz_b, help_text, input) {
+  return div(prepend(style("min-height", "450px"), List$Empty$const), prepend(h3(List$Empty$const, prepend(text3(day), List$Empty$const)), prepend(div(List$Empty$const, prepend((() => {
+    if (help_text instanceof Ok) {
+      let help_text$1 = help_text[0];
+      return text3(help_text$1);
+    } else {
+      let help_text$1 = help_text[0];
+      return text3(help_text$1);
+    }
+  })(), List$Empty$const)), prepend(div(prepend(style("display", "flex"), prepend(style("flex-wrap", "wrap"), List$Empty$const)), prepend(input, prepend(one_problem(button_a, answer_a, viz_a), prepend(one_problem(button_b, answer_b, viz_b), List$Empty$const)))), List$Empty$const))));
+}
+function problem_input(user_type, user_text) {
+  return textarea(prepend(on_input(user_type), prepend(style("width", "100px"), prepend(style("height", "200px"), List$Empty$const))), user_text);
+}
+function solve_btn(user_click, btn_text, help_text) {
+  return button(prepend(disabled((() => {
+    if (help_text instanceof Ok) {
+      return false;
+    } else {
+      return true;
+    }
+  })()), prepend(style("padding", "5px"), prepend(style("margin", "5px"), prepend(on_click(user_click), List$Empty$const)))), prepend(text3(btn_text), List$Empty$const));
+}
+
+// build/dev/javascript/aol/tick_ffi.mjs
+function set_timeout(callback, ms) {
+  setTimeout(callback, ms);
+}
+
+// build/dev/javascript/aol/tick.mjs
+function delay(millisec, msg) {
+  return from((dispatch2) => {
+    return set_timeout(() => {
+      return dispatch2(msg);
+    }, millisec);
+  });
+}
+
+// build/dev/javascript/aol/sln1.mjs
+class Model extends CustomType {
+  constructor(input, help_text, problem1a, answer1a, a_on_tick_index, problem1b, answer1b, b_on_tick_index) {
+    super();
+    this.input = input;
+    this.help_text = help_text;
+    this.problem1a = problem1a;
+    this.answer1a = answer1a;
+    this.a_on_tick_index = a_on_tick_index;
+    this.problem1b = problem1b;
+    this.answer1b = answer1b;
+    this.b_on_tick_index = b_on_tick_index;
+  }
+}
+class Problem1 extends CustomType {
+  constructor(from2, into) {
+    super();
+    this.from = from2;
+    this.into = into;
+  }
+}
+class UserInputProblem1 extends CustomType {
+  constructor($0) {
+    super();
+    this[0] = $0;
+  }
+}
+class UserClickProblem1 extends CustomType {
+  constructor($0) {
+    super();
+    this[0] = $0;
+  }
+}
+class SolveProblem1 extends CustomType {
+  constructor(part, tick2) {
+    super();
+    this.part = part;
+    this.tick = tick2;
+  }
+}
+class TimerTick extends CustomType {
+  constructor(millisec, index2) {
+    super();
+    this.millisec = millisec;
+    this.index = index2;
+  }
+}
+class A extends CustomType {
+}
+var Part$A$const = new A;
+class B extends CustomType {
+}
+var Part$B$const = new B;
+function init() {
+  return new Model(`57
 57
 55
 57
@@ -7120,223 +7235,188 @@ var p1 = `57
 76
 43
 43
-76`;
-// build/dev/javascript/aol/tick_ffi.mjs
-function set_timeout(callback, ms) {
-  setTimeout(callback, ms);
+76`, new Ok("paste input here"), Option$None$const, Option$None$const, 0, Option$None$const, Option$None$const, 0);
 }
-
-// build/dev/javascript/aol/tick.mjs
-function delay(millisec, msg) {
-  return from((dispatch2) => {
-    return set_timeout(() => {
-      return dispatch2(msg);
-    }, millisec);
-  });
-}
-
-// build/dev/javascript/aol/aol.mjs
-var FILEPATH2 = "src/aol.gleam";
-
-class Model extends CustomType {
-  constructor(input, help_text, problem1a, answer1a, a_on_tick_index, problem1b, answer1b, b_on_tick_index) {
-    super();
-    this.input = input;
-    this.help_text = help_text;
-    this.problem1a = problem1a;
-    this.answer1a = answer1a;
-    this.a_on_tick_index = a_on_tick_index;
-    this.problem1b = problem1b;
-    this.answer1b = answer1b;
-    this.b_on_tick_index = b_on_tick_index;
-  }
-}
-
-class Problem1 extends CustomType {
-  constructor(from2, into) {
-    super();
-    this.from = from2;
-    this.into = into;
-  }
-}
-
-class UserInputProblem1 extends CustomType {
-  constructor($0) {
-    super();
-    this[0] = $0;
-  }
-}
-
-class UserClickProblem1 extends CustomType {
-  constructor($0) {
-    super();
-    this[0] = $0;
-  }
-}
-
-class SolveProblem1 extends CustomType {
-  constructor(part, tick2) {
-    super();
-    this.part = part;
-    this.tick = tick2;
-  }
-}
-
-class TimerTick extends CustomType {
-  constructor(millisec, index2) {
-    super();
-    this.millisec = millisec;
-    this.index = index2;
-  }
-}
-
-class A extends CustomType {
-}
-var Part$A$const = new A;
-
-class B extends CustomType {
-}
-var Part$B$const = new B;
-function problem_input(user_type, user_text) {
-  return textarea(prepend(on_input(user_type), prepend(style("width", "100px"), prepend(style("height", "200px"), List$Empty$const))), user_text);
-}
-function viz_1b(problem1b) {
-  if (problem1b instanceof Some) {
-    let problem1b$1 = problem1b[0];
-    let _block;
-    let _pipe = problem1b$1.into;
-    _block = to_list(_pipe);
-    let count_list = _block;
-    let _block$1;
-    let $ = problem1b$1.from;
-    if ($ instanceof Empty) {
-      let _pipe$12 = count_list;
-      let _pipe$22 = sort(_pipe$12, (a, b) => {
-        return compare(a[1], b[1]);
-      });
-      _block$1 = take(_pipe$22, 3);
-    } else {
-      _block$1 = List$Empty$const;
-    }
-    let least_common_ids = _block$1;
-    let highest_count = max2(count_list, (a, b) => {
-      return compare(a[1], b[1]);
-    });
-    let _block$2;
-    if (highest_count instanceof Ok) {
-      let highest_count$1 = highest_count[0];
-      _block$2 = max(10, highest_count$1[1]);
-    } else {
-      _block$2 = 10;
-    }
-    let max_y = _block$2;
-    let _block$3;
-    let _pipe$1 = count_list;
-    _block$3 = map2(_pipe$1, (num_count) => {
-      return bar(to_string(num_count[0]), 0, num_count[1], prepend((() => {
-        let $1 = (() => {
-          let _pipe$22 = least_common_ids;
-          return contains(_pipe$22, num_count);
-        })();
-        if ($1) {
-          return style("fill", "blue");
-        } else {
-          return none();
-        }
-      })(), List$Empty$const));
-    });
-    let num_counts = _block$3;
-    let _block$4;
-    if (count_list instanceof Empty) {
-      let _pipe$22 = categorical();
-      _block$4 = show_labels(_pipe$22, (label) => {
-        return label;
-      });
-    } else {
-      let $1 = count_list.tail;
-      if ($1 instanceof Empty) {
-        let _pipe$22 = categorical();
-        _block$4 = show_labels(_pipe$22, (label) => {
-          return label;
+function solve1b(model, tick2) {
+  let $ = model.b_on_tick_index === tick2.index;
+  if ($) {
+    let $1 = model.problem1b;
+    if ($1 instanceof Some) {
+      let nums = $1[0];
+      let $2 = nums.from;
+      if ($2 instanceof Empty) {
+        let _block;
+        let _pipe = nums.into;
+        let _pipe$1 = to_list(_pipe);
+        _block = sort(_pipe$1, (a, b) => {
+          return compare(a[1], b[1]);
         });
-      } else {
-        let $2 = $1.tail;
-        if ($2 instanceof Empty) {
-          let _pipe$22 = categorical();
-          _block$4 = show_labels(_pipe$22, (label) => {
-            return label;
-          });
+        let num_counts = _block;
+        let _block$1;
+        if (num_counts instanceof Empty) {
+          _block$1 = "need at least 3 unique ids";
         } else {
-          let $3 = $2.tail;
+          let $3 = num_counts.tail;
           if ($3 instanceof Empty) {
-            let _pipe$22 = categorical();
-            _block$4 = show_labels(_pipe$22, (label) => {
-              return label;
-            });
+            _block$1 = "need at least 3 unique ids";
           } else {
             let $4 = $3.tail;
             if ($4 instanceof Empty) {
-              let _pipe$22 = categorical();
-              _block$4 = show_labels(_pipe$22, (label) => {
-                return label;
-              });
+              _block$1 = "need at least 3 unique ids";
             } else {
-              let $5 = $4.tail;
-              if ($5 instanceof Empty) {
-                let _pipe$22 = categorical();
-                _block$4 = show_labels(_pipe$22, (label) => {
-                  return label;
-                });
-              } else {
-                let $6 = $5.tail;
-                if ($6 instanceof Empty) {
-                  let _pipe$22 = categorical();
-                  _block$4 = show_labels(_pipe$22, (label) => {
-                    return label;
-                  });
-                } else {
-                  let $7 = $6.tail;
-                  if ($7 instanceof Empty) {
-                    let _pipe$22 = categorical();
-                    _block$4 = show_labels(_pipe$22, (label) => {
-                      return label;
-                    });
-                  } else {
-                    let $8 = $7.tail;
-                    if ($8 instanceof Empty) {
-                      let _pipe$22 = categorical();
-                      _block$4 = show_labels(_pipe$22, (label) => {
-                        return label;
-                      });
-                    } else if ($8.tail instanceof Empty) {
-                      let _pipe$22 = categorical();
-                      _block$4 = show_labels(_pipe$22, (label) => {
-                        return label;
-                      });
-                    } else {
-                      _block$4 = categorical();
-                    }
-                  }
-                }
-              }
+              let a = num_counts.head;
+              let b = $3.head;
+              let c = $4.head;
+              _block$1 = "answer: " + to_string(a[0]) + " * " + to_string(b[0]) + " * " + to_string(c[0]) + " = " + to_string(a[0] * b[0] * c[0]);
             }
           }
         }
+        let answer = _block$1;
+        let model$1 = new Model(model.input, model.help_text, model.problem1a, model.answer1a, model.a_on_tick_index, model.problem1b, new Some(answer), model.b_on_tick_index);
+        return [model$1, none2()];
+      } else {
+        let num = $2.head;
+        let rest = $2.tail;
+        let _block;
+        let $3 = (() => {
+          let _pipe = nums.into;
+          return get(_pipe, num);
+        })();
+        if ($3 instanceof Ok) {
+          let count = $3[0];
+          let _pipe = nums.into;
+          _block = insert(_pipe, num, count + 1);
+        } else {
+          let _pipe = nums.into;
+          _block = insert(_pipe, num, 1);
+        }
+        let into = _block;
+        let model$1 = new Model(model.input, model.help_text, model.problem1a, model.answer1a, model.a_on_tick_index, new Some(new Problem1(rest, into)), model.answer1b, model.b_on_tick_index);
+        let next_tick = delay(tick2.millisec, new SolveProblem1(Part$B$const, tick2));
+        return [model$1, next_tick];
       }
+    } else {
+      return [model, none2()];
     }
-    let x_axis = _block$4;
-    let _pipe$2 = new$2(x_axis, (() => {
-      let _pipe$22 = int();
-      return max4(_pipe$22, max_y);
-    })());
-    let _pipe$3 = add4(_pipe$2, vertical_bars(List$Empty$const, num_counts));
-    return to_svg(_pipe$3);
   } else {
-    return none2();
+    return [model, none2()];
   }
 }
-function solve_btn(user_click, btn_text, disable) {
-  return button(prepend(disabled(disable), prepend(style("padding", "5px"), prepend(style("margin", "5px"), prepend(on_click(user_click), List$Empty$const)))), prepend(text3(btn_text), List$Empty$const));
+function start_solving_1b(model, nums) {
+  let tick_ms = divideInt(1e4, max2(length(nums), 5));
+  let model$1 = new Model(model.input, model.help_text, model.problem1a, model.answer1a, model.a_on_tick_index, new Some(new Problem1(nums, make())), model.answer1b, model.b_on_tick_index + 1);
+  return solve1b(model$1, new TimerTick(tick_ms, model$1.b_on_tick_index));
+}
+function parse_input(model, start5) {
+  let $ = (() => {
+    let _pipe = model.input;
+    let _pipe$1 = trim(_pipe);
+    let _pipe$2 = split2(_pipe$1, `
+`);
+    let _pipe$3 = filter(_pipe$2, (s) => {
+      return s !== "";
+    });
+    let _pipe$4 = map2(_pipe$3, parse_int);
+    return all(_pipe$4);
+  })();
+  if ($ instanceof Ok) {
+    let nums = $[0];
+    let model$1 = new Model(model.input, new Ok("paste input here"), model.problem1a, model.answer1a, model.a_on_tick_index, model.problem1b, model.answer1b, model.b_on_tick_index);
+    return start5(model$1, nums);
+  } else {
+    let model$1 = new Model(model.input, new Error("invalid input"), model.problem1a, model.answer1a, model.a_on_tick_index, model.problem1b, model.answer1b, model.b_on_tick_index);
+    return [model$1, none2()];
+  }
+}
+function solve1a(model, tick2) {
+  let $ = model.a_on_tick_index === tick2.index;
+  if ($) {
+    let $1 = model.problem1a;
+    if ($1 instanceof Some) {
+      let nums = $1[0];
+      let $2 = nums.from;
+      if ($2 instanceof Empty) {
+        let _block;
+        let _pipe = nums.into;
+        let _pipe$1 = to_list(_pipe);
+        let _pipe$2 = sort(_pipe$1, (a, b) => {
+          return compare(a[1], b[1]);
+        });
+        _block = reverse(_pipe$2);
+        let num_counts = _block;
+        let _block$1;
+        if (num_counts instanceof Empty) {
+          _block$1 = "need at least 3 unique ids";
+        } else {
+          let $3 = num_counts.tail;
+          if ($3 instanceof Empty) {
+            _block$1 = "need at least 3 unique ids";
+          } else {
+            let $4 = $3.tail;
+            if ($4 instanceof Empty) {
+              _block$1 = "need at least 3 unique ids";
+            } else {
+              let a = num_counts.head;
+              let b = $3.head;
+              let c = $4.head;
+              _block$1 = "answer: " + to_string(a[0]) + " * " + to_string(b[0]) + " * " + to_string(c[0]) + " = " + to_string(a[0] * b[0] * c[0]);
+            }
+          }
+        }
+        let answer = _block$1;
+        let model$1 = new Model(model.input, model.help_text, model.problem1a, new Some(answer), model.a_on_tick_index, model.problem1b, model.answer1b, model.b_on_tick_index);
+        return [model$1, none2()];
+      } else {
+        let num = $2.head;
+        let rest = $2.tail;
+        let _block;
+        let $3 = (() => {
+          let _pipe = nums.into;
+          return get(_pipe, num);
+        })();
+        if ($3 instanceof Ok) {
+          let count = $3[0];
+          let _pipe = nums.into;
+          _block = insert(_pipe, num, count + 1);
+        } else {
+          let _pipe = nums.into;
+          _block = insert(_pipe, num, 1);
+        }
+        let into = _block;
+        let model$1 = new Model(model.input, model.help_text, new Some(new Problem1(rest, into)), model.answer1a, model.a_on_tick_index, model.problem1b, model.answer1b, model.b_on_tick_index);
+        let next_tick = delay(tick2.millisec, new SolveProblem1(Part$A$const, tick2));
+        return [model$1, next_tick];
+      }
+    } else {
+      return [model, none2()];
+    }
+  } else {
+    return [model, none2()];
+  }
+}
+function start_solving_1a(model, nums) {
+  let tick_ms = divideInt(1e4, max2(length(nums), 5));
+  let model$1 = new Model(model.input, model.help_text, new Some(new Problem1(nums, make())), model.answer1a, model.a_on_tick_index + 1, model.problem1b, model.answer1b, model.b_on_tick_index);
+  return solve1a(model$1, new TimerTick(tick_ms, model$1.a_on_tick_index));
+}
+function update3(model, message) {
+  if (message instanceof UserInputProblem1) {
+    let input = message[0];
+    let model$1 = new Model(input, model.help_text, Option$None$const, Option$None$const, model.a_on_tick_index + 1, Option$None$const, Option$None$const, model.b_on_tick_index + 1);
+    return parse_input(model$1, start_solving_1a);
+  } else if (message instanceof UserClickProblem1) {
+    if (message[0] instanceof A) {
+      return parse_input(model, start_solving_1a);
+    } else {
+      return parse_input(model, start_solving_1b);
+    }
+  } else if (message.part instanceof A) {
+    let tick2 = message.tick;
+    return solve1a(model, tick2);
+  } else {
+    let tick2 = message.tick;
+    return solve1b(model, tick2);
+  }
 }
 function viz_1a(problem1a) {
   if (problem1a instanceof Some) {
@@ -7358,13 +7438,13 @@ function viz_1a(problem1a) {
       _block$1 = List$Empty$const;
     }
     let most_common_ids = _block$1;
-    let highest_count = max2(count_list, (a, b) => {
+    let highest_count = max3(count_list, (a, b) => {
       return compare(a[1], b[1]);
     });
     let _block$2;
     if (highest_count instanceof Ok) {
       let highest_count$1 = highest_count[0];
-      _block$2 = max(10, highest_count$1[1]);
+      _block$2 = max2(10, highest_count$1[1]);
     } else {
       _block$2 = 10;
     }
@@ -7464,240 +7544,221 @@ function viz_1a(problem1a) {
       }
     }
     let x_axis = _block$4;
-    let _pipe$2 = new$2(x_axis, (() => {
-      let _pipe$22 = int();
+    let _pipe$2 = new$5(x_axis, (() => {
+      let _pipe$22 = int4();
       return max4(_pipe$22, max_y);
     })());
-    let _pipe$3 = add4(_pipe$2, vertical_bars(List$Empty$const, num_counts));
+    let _pipe$3 = add5(_pipe$2, vertical_bars(List$Empty$const, num_counts));
     return to_svg(_pipe$3);
   } else {
-    return none2();
+    return none3();
   }
 }
-function one_problem(btn, txt, viz) {
-  return div(prepend(style("width", "500px"), prepend(style("padding", "10px"), List$Empty$const)), prepend(div(List$Empty$const, prepend(btn, prepend((() => {
-    if (txt instanceof Some) {
-      let txt$1 = txt[0];
-      return span(List$Empty$const, prepend(text3(txt$1), List$Empty$const));
+function viz_1b(problem1b) {
+  if (problem1b instanceof Some) {
+    let problem1b$1 = problem1b[0];
+    let _block;
+    let _pipe = problem1b$1.into;
+    _block = to_list(_pipe);
+    let count_list = _block;
+    let _block$1;
+    let $ = problem1b$1.from;
+    if ($ instanceof Empty) {
+      let _pipe$12 = count_list;
+      let _pipe$22 = sort(_pipe$12, (a, b) => {
+        return compare(a[1], b[1]);
+      });
+      _block$1 = take(_pipe$22, 3);
     } else {
-      return none2();
+      _block$1 = List$Empty$const;
     }
-  })(), List$Empty$const))), prepend(viz, List$Empty$const)));
-}
-function problem(day, button_a, answer_a, viz_a, button_b, answer_b, viz_b, help_text, input) {
-  return div(List$Empty$const, prepend(h3(List$Empty$const, prepend(text3(day), List$Empty$const)), prepend(div(List$Empty$const, prepend((() => {
-    if (help_text instanceof Ok) {
-      let help_text$1 = help_text[0];
-      return text3(help_text$1);
+    let least_common_ids = _block$1;
+    let highest_count = max3(count_list, (a, b) => {
+      return compare(a[1], b[1]);
+    });
+    let _block$2;
+    if (highest_count instanceof Ok) {
+      let highest_count$1 = highest_count[0];
+      _block$2 = max2(10, highest_count$1[1]);
     } else {
-      let help_text$1 = help_text[0];
-      return text3(help_text$1);
+      _block$2 = 10;
     }
-  })(), List$Empty$const)), prepend(div(prepend(style("display", "flex"), prepend(style("flex-wrap", "wrap"), List$Empty$const)), prepend(input, prepend(one_problem(button_a, answer_a, viz_a), prepend(one_problem(button_b, answer_b, viz_b), List$Empty$const)))), List$Empty$const))));
+    let max_y = _block$2;
+    let _block$3;
+    let _pipe$1 = count_list;
+    _block$3 = map2(_pipe$1, (num_count) => {
+      return bar(to_string(num_count[0]), 0, num_count[1], prepend((() => {
+        let $1 = (() => {
+          let _pipe$22 = least_common_ids;
+          return contains(_pipe$22, num_count);
+        })();
+        if ($1) {
+          return style("fill", "blue");
+        } else {
+          return none();
+        }
+      })(), List$Empty$const));
+    });
+    let num_counts = _block$3;
+    let _block$4;
+    if (count_list instanceof Empty) {
+      let _pipe$22 = categorical();
+      _block$4 = show_labels(_pipe$22, (label) => {
+        return label;
+      });
+    } else {
+      let $1 = count_list.tail;
+      if ($1 instanceof Empty) {
+        let _pipe$22 = categorical();
+        _block$4 = show_labels(_pipe$22, (label) => {
+          return label;
+        });
+      } else {
+        let $2 = $1.tail;
+        if ($2 instanceof Empty) {
+          let _pipe$22 = categorical();
+          _block$4 = show_labels(_pipe$22, (label) => {
+            return label;
+          });
+        } else {
+          let $3 = $2.tail;
+          if ($3 instanceof Empty) {
+            let _pipe$22 = categorical();
+            _block$4 = show_labels(_pipe$22, (label) => {
+              return label;
+            });
+          } else {
+            let $4 = $3.tail;
+            if ($4 instanceof Empty) {
+              let _pipe$22 = categorical();
+              _block$4 = show_labels(_pipe$22, (label) => {
+                return label;
+              });
+            } else {
+              let $5 = $4.tail;
+              if ($5 instanceof Empty) {
+                let _pipe$22 = categorical();
+                _block$4 = show_labels(_pipe$22, (label) => {
+                  return label;
+                });
+              } else {
+                let $6 = $5.tail;
+                if ($6 instanceof Empty) {
+                  let _pipe$22 = categorical();
+                  _block$4 = show_labels(_pipe$22, (label) => {
+                    return label;
+                  });
+                } else {
+                  let $7 = $6.tail;
+                  if ($7 instanceof Empty) {
+                    let _pipe$22 = categorical();
+                    _block$4 = show_labels(_pipe$22, (label) => {
+                      return label;
+                    });
+                  } else {
+                    let $8 = $7.tail;
+                    if ($8 instanceof Empty) {
+                      let _pipe$22 = categorical();
+                      _block$4 = show_labels(_pipe$22, (label) => {
+                        return label;
+                      });
+                    } else if ($8.tail instanceof Empty) {
+                      let _pipe$22 = categorical();
+                      _block$4 = show_labels(_pipe$22, (label) => {
+                        return label;
+                      });
+                    } else {
+                      _block$4 = categorical();
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    let x_axis = _block$4;
+    let _pipe$2 = new$5(x_axis, (() => {
+      let _pipe$22 = int4();
+      return max4(_pipe$22, max_y);
+    })());
+    let _pipe$3 = add5(_pipe$2, vertical_bars(List$Empty$const, num_counts));
+    return to_svg(_pipe$3);
+  } else {
+    return none3();
+  }
 }
 function view(model) {
-  let _block;
-  let $ = model.help_text;
-  if ($ instanceof Ok) {
-    _block = false;
-  } else {
-    _block = true;
-  }
-  let disable = _block;
-  return main(List$Empty$const, prepend(style2(List$Empty$const, ".blue { fill: blue; }"), prepend(problem("Day 1", solve_btn(new UserClickProblem1(Part$A$const), "Most common IDs", disable), model.answer1a, viz_1a(model.problem1a), solve_btn(new UserClickProblem1(Part$B$const), "Least common IDs", disable), model.answer1b, viz_1b(model.problem1b), model.help_text, problem_input((var0) => {
+  return problem("Day 1", solve_btn(new UserClickProblem1(Part$A$const), "Most common IDs", model.help_text), model.answer1a, viz_1a(model.problem1a), solve_btn(new UserClickProblem1(Part$B$const), "Least common IDs", model.help_text), model.answer1b, viz_1b(model.problem1b), model.help_text, problem_input((var0) => {
     return new UserInputProblem1(var0);
-  }, model.input)), List$Empty$const)));
+  }, model.input));
 }
-function solve1b(model, tick2) {
-  let $ = model.b_on_tick_index === tick2.index;
-  if ($) {
-    let $1 = model.problem1b;
-    if ($1 instanceof Some) {
-      let nums = $1[0];
-      let $2 = nums.from;
-      if ($2 instanceof Empty) {
-        let _block;
-        let _pipe = nums.into;
-        let _pipe$1 = to_list(_pipe);
-        _block = sort(_pipe$1, (a, b) => {
-          return compare(a[1], b[1]);
-        });
-        let num_counts = _block;
-        let _block$1;
-        if (num_counts instanceof Empty) {
-          _block$1 = "need at least 3 unique ids";
-        } else {
-          let $3 = num_counts.tail;
-          if ($3 instanceof Empty) {
-            _block$1 = "need at least 3 unique ids";
-          } else {
-            let $4 = $3.tail;
-            if ($4 instanceof Empty) {
-              _block$1 = "need at least 3 unique ids";
-            } else {
-              let a = num_counts.head;
-              let b = $3.head;
-              let c = $4.head;
-              _block$1 = "answer: " + to_string(a[0]) + " * " + to_string(b[0]) + " * " + to_string(c[0]) + " = " + to_string(a[0] * b[0] * c[0]);
-            }
-          }
-        }
-        let answer = _block$1;
-        let model$1 = new Model(model.input, model.help_text, model.problem1a, model.answer1a, model.a_on_tick_index, model.problem1b, new Some(answer), model.b_on_tick_index);
-        return [model$1, none3()];
-      } else {
-        let num = $2.head;
-        let rest = $2.tail;
-        let _block;
-        let $3 = (() => {
-          let _pipe = nums.into;
-          return get(_pipe, num);
-        })();
-        if ($3 instanceof Ok) {
-          let count = $3[0];
-          let _pipe = nums.into;
-          _block = insert(_pipe, num, count + 1);
-        } else {
-          let _pipe = nums.into;
-          _block = insert(_pipe, num, 1);
-        }
-        let into = _block;
-        let model$1 = new Model(model.input, model.help_text, model.problem1a, model.answer1a, model.a_on_tick_index, new Some(new Problem1(rest, into)), model.answer1b, model.b_on_tick_index);
-        let next_tick = delay(tick2.millisec, new SolveProblem1(Part$B$const, tick2));
-        return [model$1, next_tick];
-      }
-    } else {
-      return [model, none3()];
-    }
-  } else {
-    return [model, none3()];
+
+// build/dev/javascript/aol/aol.mjs
+var FILEPATH2 = "src/aol.gleam";
+
+class Model2 extends CustomType {
+  constructor(s1, s2) {
+    super();
+    this.s1 = s1;
+    this.s2 = s2;
   }
 }
-function start_solving_1b(model, nums) {
-  let tick_ms = divideInt(1e4, max(length(nums), 5));
-  let model$1 = new Model(model.input, model.help_text, model.problem1a, model.answer1a, model.a_on_tick_index, new Some(new Problem1(nums, make())), model.answer1b, model.b_on_tick_index + 1);
-  return solve1b(model$1, new TimerTick(tick_ms, model$1.b_on_tick_index));
+
+class Sln1 extends CustomType {
+  constructor($0) {
+    super();
+    this[0] = $0;
+  }
 }
-function parse_input(model, start5) {
-  let $ = (() => {
-    let _pipe = model.input;
-    let _pipe$1 = trim(_pipe);
-    let _pipe$2 = split2(_pipe$1, `
-`);
-    let _pipe$3 = filter(_pipe$2, (s) => {
-      return s !== "";
+
+class Sln2 extends CustomType {
+  constructor($0) {
+    super();
+    this[0] = $0;
+  }
+}
+function view2(model) {
+  return main(List$Empty$const, prepend((() => {
+    let _pipe = view(model.s1);
+    return map7(_pipe, (var0) => {
+      return new Sln1(var0);
     });
-    let _pipe$4 = map2(_pipe$3, parse_int);
-    return all(_pipe$4);
-  })();
-  if ($ instanceof Ok) {
-    let nums = $[0];
-    let model$1 = new Model(model.input, new Ok("paste input here"), model.problem1a, model.answer1a, model.a_on_tick_index, model.problem1b, model.answer1b, model.b_on_tick_index);
-    return start5(model$1, nums);
+  })(), List$Empty$const));
+}
+function update4(model, message) {
+  if (message instanceof Sln1) {
+    let message$1 = message[0];
+    let $ = update3(model.s1, message$1);
+    let s1 = $[0];
+    let s1_eff = $[1];
+    let model$1 = new Model2(s1, model.s2);
+    let effect = map5(s1_eff, (var0) => {
+      return new Sln1(var0);
+    });
+    return [model$1, effect];
   } else {
-    let model$1 = new Model(model.input, new Error("invalid input"), model.problem1a, model.answer1a, model.a_on_tick_index, model.problem1b, model.answer1b, model.b_on_tick_index);
-    return [model$1, none3()];
+    let message$1 = message[0];
+    let $ = update3(model.s2, message$1);
+    let s2 = $[0];
+    let s2_eff = $[1];
+    let model$1 = new Model2(model.s1, s2);
+    let effect = map5(s2_eff, (var0) => {
+      return new Sln2(var0);
+    });
+    return [model$1, effect];
   }
 }
-function solve1a(model, tick2) {
-  let $ = model.a_on_tick_index === tick2.index;
-  if ($) {
-    let $1 = model.problem1a;
-    if ($1 instanceof Some) {
-      let nums = $1[0];
-      let $2 = nums.from;
-      if ($2 instanceof Empty) {
-        let _block;
-        let _pipe = nums.into;
-        let _pipe$1 = to_list(_pipe);
-        let _pipe$2 = sort(_pipe$1, (a, b) => {
-          return compare(a[1], b[1]);
-        });
-        _block = reverse(_pipe$2);
-        let num_counts = _block;
-        let _block$1;
-        if (num_counts instanceof Empty) {
-          _block$1 = "need at least 3 unique ids";
-        } else {
-          let $3 = num_counts.tail;
-          if ($3 instanceof Empty) {
-            _block$1 = "need at least 3 unique ids";
-          } else {
-            let $4 = $3.tail;
-            if ($4 instanceof Empty) {
-              _block$1 = "need at least 3 unique ids";
-            } else {
-              let a = num_counts.head;
-              let b = $3.head;
-              let c = $4.head;
-              _block$1 = "answer: " + to_string(a[0]) + " * " + to_string(b[0]) + " * " + to_string(c[0]) + " = " + to_string(a[0] * b[0] * c[0]);
-            }
-          }
-        }
-        let answer = _block$1;
-        let model$1 = new Model(model.input, model.help_text, model.problem1a, new Some(answer), model.a_on_tick_index, model.problem1b, model.answer1b, model.b_on_tick_index);
-        return [model$1, none3()];
-      } else {
-        let num = $2.head;
-        let rest = $2.tail;
-        let _block;
-        let $3 = (() => {
-          let _pipe = nums.into;
-          return get(_pipe, num);
-        })();
-        if ($3 instanceof Ok) {
-          let count = $3[0];
-          let _pipe = nums.into;
-          _block = insert(_pipe, num, count + 1);
-        } else {
-          let _pipe = nums.into;
-          _block = insert(_pipe, num, 1);
-        }
-        let into = _block;
-        let model$1 = new Model(model.input, model.help_text, new Some(new Problem1(rest, into)), model.answer1a, model.a_on_tick_index, model.problem1b, model.answer1b, model.b_on_tick_index);
-        let next_tick = delay(tick2.millisec, new SolveProblem1(Part$A$const, tick2));
-        return [model$1, next_tick];
-      }
-    } else {
-      return [model, none3()];
-    }
-  } else {
-    return [model, none3()];
-  }
-}
-function start_solving_1a(model, nums) {
-  let tick_ms = divideInt(1e4, max(length(nums), 5));
-  let model$1 = new Model(model.input, model.help_text, new Some(new Problem1(nums, make())), model.answer1a, model.a_on_tick_index + 1, model.problem1b, model.answer1b, model.b_on_tick_index);
-  return solve1a(model$1, new TimerTick(tick_ms, model$1.a_on_tick_index));
-}
-function update3(model, message) {
-  if (message instanceof UserInputProblem1) {
-    let input = message[0];
-    let model$1 = new Model(input, model.help_text, Option$None$const, Option$None$const, model.a_on_tick_index + 1, Option$None$const, Option$None$const, model.b_on_tick_index + 1);
-    return parse_input(model$1, start_solving_1a);
-  } else if (message instanceof UserClickProblem1) {
-    if (message[0] instanceof A) {
-      return parse_input(model, start_solving_1a);
-    } else {
-      return parse_input(model, start_solving_1b);
-    }
-  } else if (message.part instanceof A) {
-    let tick2 = message.tick;
-    return solve1a(model, tick2);
-  } else {
-    let tick2 = message.tick;
-    return solve1b(model, tick2);
-  }
-}
-function init(_) {
-  let model = new Model(p1, new Ok("paste input here"), Option$None$const, Option$None$const, 0, Option$None$const, Option$None$const, 0);
-  return [model, none3()];
+function init2(_) {
+  let model = new Model2(init(), init());
+  return [model, none2()];
 }
 function main2() {
-  let app = application(init, update3, view);
+  let app = application(init2, update4, view2);
   let $ = start4(app, "#app", undefined);
   if (!($ instanceof Ok)) {
-    throw makeError("let_assert", FILEPATH2, "aol", 20, "main", "Pattern match failed, no pattern matched the value.", { value: $, start: 425, end: 474, pattern_start: 436, pattern_end: 441 });
+    throw makeError("let_assert", FILEPATH2, "aol", 9, "main", "Pattern match failed, no pattern matched the value.", { value: $, start: 171, end: 220, pattern_start: 182, pattern_end: 187 });
   }
   return;
 }
