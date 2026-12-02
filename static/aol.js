@@ -8128,7 +8128,7 @@ function viz(problem_a, tick_duration_ms, animation_id) {
               0% { transform: translateX(0%); }
               100% { transform: translateX(100%); }
             }
-          `), prepend(div(prepend(id(animation_id), prepend(class$("move-right"), List$Empty$const)), prepend(div(List$Empty$const, prepend(span(prepend(style("font-size", "8em"), List$Empty$const), prepend(text3("\uD83D\uDCAD"), List$Empty$const)), prepend(span(List$Empty$const, prepend(span(prepend(style("font-size", "1.3em"), prepend(style("position", "absolute"), prepend(style("top", "40%"), prepend(style("left", "20%"), List$Empty$const)))), (() => {
+          `), prepend(div(prepend(id(animation_id), prepend(class$("move-right"), List$Empty$const)), prepend(div(List$Empty$const, prepend(span(prepend(style("font-size", "8em"), List$Empty$const), prepend(text3("\uD83D\uDCAD"), List$Empty$const)), prepend(span(List$Empty$const, prepend(span(prepend(style("font-size", "1.3em"), prepend(style("position", "absolute"), prepend(style("top", "40%"), prepend(style("left", "30%"), List$Empty$const)))), (() => {
             let _pipe = problem_a$1.travel_to;
             let _pipe$1 = take(_pipe, 3);
             return map2(_pipe$1, (emoji) => {
@@ -8180,14 +8180,14 @@ class Sln2 extends CustomType {
 }
 function view3(model) {
   return main(List$Empty$const, prepend((() => {
-    let _pipe = view(model.s1);
-    return map7(_pipe, (var0) => {
-      return new Sln1(var0);
-    });
-  })(), prepend((() => {
     let _pipe = view2(model.s2);
     return map7(_pipe, (var0) => {
       return new Sln2(var0);
+    });
+  })(), prepend((() => {
+    let _pipe = view(model.s1);
+    return map7(_pipe, (var0) => {
+      return new Sln1(var0);
     });
   })(), List$Empty$const)));
 }
