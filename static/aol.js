@@ -7874,7 +7874,7 @@ function to_color(l) {
   }
 }
 function init2() {
-  return new Model2("vbgyor", 12345, new Ok("paste input here"), Option$None$const, Option$None$const, 0, Option$None$const, Option$None$const, 0);
+  return new Model2("groovyyoyo", 12345, new Ok("paste input here"), Option$None$const, Option$None$const, 0, Option$None$const, Option$None$const, 0);
 }
 function actual_sln(problem2) {
   let $ = problem2.travel_to;
