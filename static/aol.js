@@ -7379,12 +7379,34 @@ function define_web_component2() {
     return display_on_rendering_context(picture, ctx, default_drawing_state);
   }, "display_on_rendering_context_with_default_drawing_state");
 }
-// build/dev/javascript/aol/restart_animation_ffi.mjs
-function restart(elt_id) {
-  document.getElementById(elt_id)?.getAnimations().forEach((a2) => {
-    a2.cancel();
-    a2.play();
-  });
+// build/dev/javascript/aol/shared.mjs
+class DayStuff extends CustomType {
+  constructor(parse_a, parse_b, new_problem_and_tick_a, new_problem_and_tick_b, solve_a, solve_b) {
+    super();
+    this.parse_a = parse_a;
+    this.parse_b = parse_b;
+    this.new_problem_and_tick_a = new_problem_and_tick_a;
+    this.new_problem_and_tick_b = new_problem_and_tick_b;
+    this.solve_a = solve_a;
+    this.solve_b = solve_b;
+  }
+}
+class Day extends CustomType {
+  constructor(input, help_text, part_a, part_b) {
+    super();
+    this.input = input;
+    this.help_text = help_text;
+    this.part_a = part_a;
+    this.part_b = part_b;
+  }
+}
+class StuffFor extends CustomType {
+  constructor(problem, answer, on_tick_index) {
+    super();
+    this.problem = problem;
+    this.answer = answer;
+    this.on_tick_index = on_tick_index;
+  }
 }
 // build/dev/javascript/gleam_time/gleam/time/duration.mjs
 class Nanosecond extends CustomType {
@@ -7405,9 +7427,9 @@ var Unit$Minute$const = new Minute;
 class Hour extends CustomType {
 }
 var Unit$Hour$const = new Hour;
-class Day extends CustomType {
+class Day2 extends CustomType {
 }
-var Unit$Day$const = new Day;
+var Unit$Day$const = new Day2;
 class Week extends CustomType {
 }
 var Unit$Week$const = new Week;
@@ -8864,6 +8886,7 @@ var SolveFor$Highest$const = new Highest;
 class Lowest extends CustomType {
 }
 var SolveFor$Lowest$const = new Lowest;
+var sln = /* @__PURE__ */ new DayStuff(parse2, parse2, new_problem_and_tick, new_problem_and_tick, solve_a, solve_b);
 var example = `57
 57
 55
@@ -9239,6 +9262,14 @@ function parse2(input) {
   return replace_error(_pipe$5, "invalid input");
 }
 
+// build/dev/javascript/aol/restart_animation_ffi.mjs
+function restart(elt_id) {
+  document.getElementById(elt_id)?.getAnimations().forEach((a2) => {
+    a2.cancel();
+    a2.play();
+  });
+}
+
 // build/dev/javascript/aol/sln2.mjs
 class R extends CustomType {
 }
@@ -9269,6 +9300,7 @@ class Problem extends CustomType {
 }
 var anim_a = "2a";
 var anim_b = "2b";
+var sln2 = /* @__PURE__ */ new DayStuff(parse_a, parse_b, new_problem_and_tick_a, new_problem_and_tick_b, solve_a2, solve_a2);
 var example2 = "groovyyoyo";
 function to_letter(s) {
   if (s === "r") {
@@ -9412,7 +9444,15 @@ function new_problem_and_tick2(input) {
     tick_duration_ms
   ];
 }
-function solve2(problem) {
+function new_problem_and_tick_a(input) {
+  restart(anim_a);
+  return new_problem_and_tick2(input);
+}
+function new_problem_and_tick_b(input) {
+  restart(anim_b);
+  return new_problem_and_tick2(input);
+}
+function solve_a2(problem) {
   let $ = problem.travel_to;
   if ($ instanceof Empty) {
     return new Ok("answer: " + to_string(problem.total_distance));
@@ -9497,14 +9537,7 @@ function viz_b(problem) {
 // build/dev/javascript/aol/sln3.mjs
 var FILEPATH4 = "src/sln3.gleam";
 
-class PointA extends CustomType {
-  constructor(x3, y3) {
-    super();
-    this.x = x3;
-    this.y = y3;
-  }
-}
-class PointB extends CustomType {
+class Point extends CustomType {
   constructor(x3, y3) {
     super();
     this.x = x3;
@@ -9563,12 +9596,13 @@ class PointF extends CustomType {
     this.y = y3;
   }
 }
+var sln3 = /* @__PURE__ */ new DayStuff(parse_a2, parse_b2, new_problem_and_tick_a2, new_problem_and_tick_b2, solve_a3, solve_b2);
 var example3 = `#.#.#
 .....
 #.#.#
 .....
 #.#.#`;
-function new_problem_and_tick_a(stuff_idk) {
+function new_problem_and_tick_a2(stuff_idk) {
   let possible_starting_trees = stuff_idk[0];
   let trees_xy = stuff_idk[1];
   let max_x = stuff_idk[2];
@@ -9578,7 +9612,7 @@ function new_problem_and_tick_a(stuff_idk) {
     min(divideInt(625000, max_x * max_x * max_y * max_y), 1000)
   ];
 }
-function new_problem_and_tick_b(stuff_idk) {
+function new_problem_and_tick_b2(stuff_idk) {
   let possible_starting_trees = stuff_idk[0];
   let trees_xy = stuff_idk[1];
   let max_x = stuff_idk[2];
@@ -9588,7 +9622,7 @@ function new_problem_and_tick_b(stuff_idk) {
     min(divideInt(625000, max_x * max_x * max_y * max_y), 1000)
   ];
 }
-function solve_a2(loop$problem) {
+function solve_a3(loop$problem) {
   while (true) {
     let problem = loop$problem;
     let $ = problem.possible_starting_trees;
@@ -9598,24 +9632,24 @@ function solve_a2(loop$problem) {
       let top_left = $.head;
       let rest = $.tail;
       let try_square_size = problem.try_square_size + 1;
-      let bottom_right = new PointA(top_left.x + try_square_size, top_left.y + try_square_size);
+      let bottom_right = new Point(top_left.x + try_square_size, top_left.y + try_square_size);
       let $1 = bottom_right.x < problem.max_x && bottom_right.y < problem.max_y;
       if ($1) {
         let _block;
         let $3 = (() => {
           let _pipe = problem.trees_xy;
-          return contains2(_pipe, new PointA(bottom_right.x, bottom_right.y));
+          return contains2(_pipe, new Point(bottom_right.x, bottom_right.y));
         })() && (() => {
           let _pipe = problem.trees_xy;
-          return contains2(_pipe, new PointA(top_left.x, bottom_right.y));
+          return contains2(_pipe, new Point(top_left.x, bottom_right.y));
         })() && (() => {
           let _pipe = problem.trees_xy;
-          return contains2(_pipe, new PointA(bottom_right.x, top_left.y));
+          return contains2(_pipe, new Point(bottom_right.x, top_left.y));
         })();
         if ($3) {
           _block = [
             problem.square_counter + 1,
-            new Some(new GoodSquare(top_left, new PointA(bottom_right.x, top_left.y), new PointA(bottom_right.x, bottom_right.y), new PointA(top_left.x, bottom_right.y)))
+            new Some(new GoodSquare(top_left, new Point(bottom_right.x, top_left.y), new Point(bottom_right.x, bottom_right.y), new Point(top_left.x, bottom_right.y)))
           ];
         } else {
           _block = [problem.square_counter, problem.last];
@@ -9641,7 +9675,7 @@ function whole_num_point(pt) {
   let rounded_y = _block$1;
   let $ = loosely_equals(pt.x, identity(rounded_x), 0.000000001) && loosely_equals(pt.y, identity(rounded_y), 0.000000001);
   if ($) {
-    return new Ok(new PointB(rounded_x, rounded_y));
+    return new Ok(new Point(rounded_x, rounded_y));
   } else {
     return new Error(undefined);
   }
@@ -9682,19 +9716,19 @@ function solve_b2(loop$problem) {
         let try_opposite2 = $1[0];
         _block = try_opposite2;
       } else {
-        _block = new PointB(top_left.x, top_left.y + 1);
+        _block = new Point(top_left.x, top_left.y + 1);
       }
       let try_opposite = _block;
       let try_opposite_x = try_opposite.x + 1;
       let _block$1;
       let $2 = try_opposite.x < problem.max_x;
       if ($2) {
-        _block$1 = new Ok(new PointB(try_opposite_x, try_opposite.y));
+        _block$1 = new Ok(new Point(try_opposite_x, try_opposite.y));
       } else {
         let try_opposite_y = try_opposite.y + 1;
         let $3 = try_opposite_y < problem.max_y;
         if ($3) {
-          _block$1 = new Ok(new PointB(top_left.x, try_opposite_y));
+          _block$1 = new Ok(new Point(top_left.x, try_opposite_y));
         } else {
           _block$1 = new Error(undefined);
         }
@@ -9767,9 +9801,9 @@ function draw_forest(problem) {
     let position = (p2) => {
       return identity(p2 * tree_spacing + 15);
     };
-    let top_right = new PointA(top_left.x + problem.try_square_size, top_left.y);
-    let bottom_right = new PointA(top_left.x + problem.try_square_size, top_left.y + problem.try_square_size);
-    let bottom_left = new PointA(top_left.x, top_left.y + problem.try_square_size);
+    let top_right = new Point(top_left.x + problem.try_square_size, top_left.y);
+    let bottom_right = new Point(top_left.x + problem.try_square_size, top_left.y + problem.try_square_size);
+    let bottom_left = new Point(top_left.x, top_left.y + problem.try_square_size);
     let _block;
     let _pipe = draw_square(top_left, top_right, bottom_right, bottom_left, position);
     _block = stroke(_pipe, dark_gray, 5);
@@ -9881,7 +9915,7 @@ function viz_b2(problem) {
     return none3();
   }
 }
-function parse3(input) {
+function parse_a2(input) {
   let _block;
   let _pipe = input;
   let _pipe$1 = trim(_pipe);
@@ -9906,7 +9940,7 @@ function parse3(input) {
         if (inner instanceof Ok) {
           let inner$1 = inner[0];
           if (spot === "#") {
-            return new Ok(prepend(new PointA(rownum, colnum), inner$1));
+            return new Ok(prepend(new Point(rownum, colnum), inner$1));
           } else if (spot === ".") {
             return new Ok(inner$1);
           } else {
@@ -9928,11 +9962,11 @@ function parse3(input) {
         return index_fold(_pipe$6, outer_tree_acc, (inner_tree_acc, spot, rownum) => {
           if (spot === "#") {
             let _pipe$7 = inner_tree_acc;
-            return insert3(_pipe$7, new PointA(rownum, colnum));
+            return insert3(_pipe$7, new Point(rownum, colnum));
           } else if (spot === ".") {
             return inner_tree_acc;
           } else {
-            throw makeError("panic", FILEPATH4, "sln3", 507, "parse", "idk checked list already whatever", {});
+            throw makeError("panic", FILEPATH4, "sln3", 516, "parse_a", "idk checked list already whatever", {});
           }
         });
       });
@@ -9975,7 +10009,7 @@ function parse_b2(input) {
         if (inner instanceof Ok) {
           let inner$1 = inner[0];
           if (spot === "#") {
-            return new Ok(prepend(new PointB(rownum, colnum), inner$1));
+            return new Ok(prepend(new Point(rownum, colnum), inner$1));
           } else if (spot === ".") {
             return new Ok(inner$1);
           } else {
@@ -9997,11 +10031,11 @@ function parse_b2(input) {
         return index_fold(_pipe$8, outer_tree_acc, (inner_tree_acc, spot, rownum) => {
           if (spot === "#") {
             let _pipe$9 = inner_tree_acc;
-            return insert3(_pipe$9, new PointB(rownum, colnum));
+            return insert3(_pipe$9, new Point(rownum, colnum));
           } else if (spot === ".") {
             return inner_tree_acc;
           } else {
-            throw makeError("panic", FILEPATH4, "sln3", 569, "parse_b", "idk checked list already whatever", {});
+            throw makeError("panic", FILEPATH4, "sln3", 578, "parse_b", "idk checked list already whatever", {});
           }
         });
       });
@@ -10036,25 +10070,6 @@ class Model extends CustomType {
     this.day_1 = day_1;
     this.day_2 = day_2;
     this.day_3 = day_3;
-  }
-}
-
-class Day2 extends CustomType {
-  constructor(input, help_text, part_a, part_b) {
-    super();
-    this.input = input;
-    this.help_text = help_text;
-    this.part_a = part_a;
-    this.part_b = part_b;
-  }
-}
-
-class StuffFor extends CustomType {
-  constructor(problem, answer, on_tick_index) {
-    super();
-    this.problem = problem;
-    this.answer = answer;
-    this.on_tick_index = on_tick_index;
   }
 }
 
@@ -10171,7 +10186,7 @@ function aol_solve_b(day, tick2, sln_solve_b, map_day) {
         let _record = day.part_b;
         _block = new StuffFor(_record.problem, answer$1, _record.on_tick_index);
         let part_b = _block;
-        let day$1 = new Day2(day.input, day.help_text, day.part_a, part_b);
+        let day$1 = new Day(day.input, day.help_text, day.part_a, part_b);
         return [day$1, none2()];
       } else {
         let problem$2 = $2[0];
@@ -10180,7 +10195,7 @@ function aol_solve_b(day, tick2, sln_solve_b, map_day) {
         let _record = day.part_b;
         _block = new StuffFor(problem$3, _record.answer, _record.on_tick_index);
         let part_b = _block;
-        let day$1 = new Day2(day.input, day.help_text, day.part_a, part_b);
+        let day$1 = new Day(day.input, day.help_text, day.part_a, part_b);
         let next_tick = delay(tick2.millisec, map_day(new SolveProblem(Part$B$const, tick2)));
         return [day$1, next_tick];
       }
@@ -10205,7 +10220,7 @@ function aol_solve_a(day, tick2, sln_solve_a, map_day) {
         let _record = day.part_a;
         _block = new StuffFor(_record.problem, answer$1, _record.on_tick_index);
         let part_a = _block;
-        let day$1 = new Day2(day.input, day.help_text, part_a, day.part_b);
+        let day$1 = new Day(day.input, day.help_text, part_a, day.part_b);
         return [day$1, none2()];
       } else {
         let problem$2 = $2[0];
@@ -10214,7 +10229,7 @@ function aol_solve_a(day, tick2, sln_solve_a, map_day) {
         let _record = day.part_a;
         _block = new StuffFor(problem$3, _record.answer, _record.on_tick_index);
         let part_a = _block;
-        let day$1 = new Day2(day.input, day.help_text, part_a, day.part_b);
+        let day$1 = new Day(day.input, day.help_text, part_a, day.part_b);
         let next_tick = delay(tick2.millisec, map_day(new SolveProblem(Part$A$const, tick2)));
         return [day$1, next_tick];
       }
@@ -10229,238 +10244,114 @@ function start_solving_b(day, parsed, sln_solve_b, map_day, new_problem_and_tick
   let $ = new_problem_and_tick3(parsed);
   let problem$1 = $[0];
   let tick_duration = $[1];
-  let day$1 = new Day2(day.input, new Ok("paste input here"), day.part_a, new StuffFor(problem$1, Option$None$const, day.part_b.on_tick_index + 1));
+  let day$1 = new Day(day.input, new Ok("paste input here"), day.part_a, new StuffFor(problem$1, Option$None$const, day.part_b.on_tick_index + 1));
   return aol_solve_b(day$1, new TimerTick(tick_duration, day$1.part_b.on_tick_index), sln_solve_b, map_day);
 }
 function start_solving_a(day, parsed, sln_solve_a, map_day, new_problem_and_tick3) {
   let $ = new_problem_and_tick3(parsed);
   let problem$1 = $[0];
   let tick_duration = $[1];
-  let day$1 = new Day2(day.input, new Ok("paste input here"), new StuffFor(problem$1, Option$None$const, day.part_a.on_tick_index + 1), day.part_b);
+  let day$1 = new Day(day.input, new Ok("paste input here"), new StuffFor(problem$1, Option$None$const, day.part_a.on_tick_index + 1), day.part_b);
   return aol_solve_a(day$1, new TimerTick(tick_duration, day$1.part_a.on_tick_index), sln_solve_a, map_day);
 }
-function user_input_problem(day, parse4, input, sln_solve_a, map_day, new_problem_and_tick3) {
-  let day$1 = new Day2(input, day.help_text, new StuffFor(Option$None$const, Option$None$const, day.part_a.on_tick_index + 1), new StuffFor(Option$None$const, Option$None$const, day.part_b.on_tick_index + 1));
-  let $ = parse4(input);
+function user_input_problem(day, parse3, input, sln_solve_a, map_day, new_problem_and_tick3) {
+  let day$1 = new Day(input, day.help_text, new StuffFor(Option$None$const, Option$None$const, day.part_a.on_tick_index + 1), new StuffFor(Option$None$const, Option$None$const, day.part_b.on_tick_index + 1));
+  let $ = parse3(input);
   if ($ instanceof Ok) {
     let parsed = $[0];
-    let day$2 = new Day2(day$1.input, new Ok("paste input here"), day$1.part_a, day$1.part_b);
+    let day$2 = new Day(day$1.input, new Ok("paste input here"), day$1.part_a, day$1.part_b);
     return start_solving_a(day$2, parsed, sln_solve_a, map_day, new_problem_and_tick3);
   } else {
     let err = $[0];
-    let day$2 = new Day2(day$1.input, new Error(err), day$1.part_a, day$1.part_b);
+    let day$2 = new Day(day$1.input, new Error(err), day$1.part_a, day$1.part_b);
     return [day$2, none2()];
+  }
+}
+function update_day(day_stuff, model, msg, day, curr_day_msg, update_model) {
+  if (msg instanceof UserInputProblem) {
+    let input = msg[0];
+    let $ = user_input_problem(day, day_stuff.parse_a, input, day_stuff.solve_a, curr_day_msg, day_stuff.new_problem_and_tick_a);
+    let day$1 = $[0];
+    let effect = $[1];
+    let model$1 = update_model(model, day$1);
+    return [model$1, effect];
+  } else if (msg instanceof UserClickProblem) {
+    let part = msg[0];
+    if (part instanceof A) {
+      let $ = day_stuff.parse_a(day.input);
+      if ($ instanceof Ok) {
+        let parsed = $[0];
+        let $1 = start_solving_a(day, parsed, day_stuff.solve_a, curr_day_msg, day_stuff.new_problem_and_tick_a);
+        let day$1 = $1[0];
+        let effect = $1[1];
+        let day$2 = new Day(day$1.input, new Ok("paste input here"), day$1.part_a, day$1.part_b);
+        let model$1 = update_model(model, day$2);
+        return [model$1, effect];
+      } else {
+        let err = $[0];
+        let day$1 = new Day(day.input, new Error(err), day.part_a, day.part_b);
+        let model$1 = update_model(model, day$1);
+        return [model$1, none2()];
+      }
+    } else {
+      let $ = day_stuff.parse_b(day.input);
+      if ($ instanceof Ok) {
+        let parsed = $[0];
+        let $1 = start_solving_b(day, parsed, day_stuff.solve_b, curr_day_msg, day_stuff.new_problem_and_tick_b);
+        let day$1 = $1[0];
+        let effect = $1[1];
+        let day$2 = new Day(day$1.input, new Ok("paste input here"), day$1.part_a, day$1.part_b);
+        let model$1 = update_model(model, day$2);
+        return [model$1, effect];
+      } else {
+        let err = $[0];
+        let day$1 = new Day(day.input, new Error(err), day.part_a, day.part_b);
+        let model$1 = update_model(model, day$1);
+        return [model$1, none2()];
+      }
+    }
+  } else {
+    let part = msg.part;
+    let tick2 = msg.tick;
+    let _block;
+    if (part instanceof A) {
+      _block = aol_solve_a(day, tick2, day_stuff.solve_a, curr_day_msg);
+    } else {
+      _block = aol_solve_b(day, tick2, day_stuff.solve_b, curr_day_msg);
+    }
+    let $ = _block;
+    let day$1 = $[0];
+    let effect = $[1];
+    let model$1 = update_model(model, day$1);
+    return [model$1, effect];
   }
 }
 function update3(model, message) {
   if (message instanceof Day1) {
     let message$1 = message[0];
-    if (message$1 instanceof UserInputProblem) {
-      let input = message$1[0];
-      let $ = user_input_problem(model.day_1, parse2, input, solve_a, (var0) => {
-        return new Day1(var0);
-      }, new_problem_and_tick);
-      let day_1 = $[0];
-      let effect = $[1];
-      let model$1 = new Model(day_1, model.day_2, model.day_3);
-      return [model$1, effect];
-    } else if (message$1 instanceof UserClickProblem) {
-      let part = message$1[0];
-      let $ = parse2(model.day_1.input);
-      if ($ instanceof Ok) {
-        let parsed = $[0];
-        let _block;
-        if (part instanceof A) {
-          _block = start_solving_a(model.day_1, parsed, solve_a, (var0) => {
-            return new Day1(var0);
-          }, new_problem_and_tick);
-        } else {
-          _block = start_solving_b(model.day_1, parsed, solve_b, (var0) => {
-            return new Day1(var0);
-          }, new_problem_and_tick);
-        }
-        let $1 = _block;
-        let day = $1[0];
-        let effect = $1[1];
-        let model$1 = new Model(new Day2(day.input, new Ok("paste input here"), day.part_a, day.part_b), model.day_2, model.day_3);
-        return [model$1, effect];
-      } else {
-        let err = $[0];
-        let model$1 = new Model((() => {
-          let _record = model.day_1;
-          return new Day2(_record.input, new Error(err), _record.part_a, _record.part_b);
-        })(), model.day_2, model.day_3);
-        return [model$1, none2()];
-      }
-    } else {
-      let part = message$1.part;
-      let tick2 = message$1.tick;
-      let _block;
-      if (part instanceof A) {
-        _block = aol_solve_a(model.day_1, tick2, solve_a, (var0) => {
-          return new Day1(var0);
-        });
-      } else {
-        _block = aol_solve_b(model.day_1, tick2, solve_b, (var0) => {
-          return new Day1(var0);
-        });
-      }
-      let $ = _block;
-      let day_1 = $[0];
-      let effect = $[1];
-      let model$1 = new Model(day_1, model.day_2, model.day_3);
-      return [model$1, effect];
-    }
+    return update_day(sln, model, message$1, model.day_1, (var0) => {
+      return new Day1(var0);
+    }, (model2, day_1) => {
+      return new Model(day_1, model2.day_2, model2.day_3);
+    });
   } else if (message instanceof Day22) {
     let message$1 = message[0];
-    if (message$1 instanceof UserInputProblem) {
-      let input = message$1[0];
-      restart(anim_a);
-      restart(anim_b);
-      let $ = user_input_problem(model.day_2, parse_a, input, solve2, (var0) => {
-        return new Day22(var0);
-      }, new_problem_and_tick2);
-      let day_2 = $[0];
-      let effect = $[1];
-      let model$1 = new Model(model.day_1, day_2, model.day_3);
-      return [model$1, effect];
-    } else if (message$1 instanceof UserClickProblem) {
-      let part = message$1[0];
-      if (part instanceof A) {
-        let $ = parse_a(model.day_2.input);
-        if ($ instanceof Ok) {
-          let parsed = $[0];
-          restart(anim_a);
-          let $1 = start_solving_a(model.day_2, parsed, solve2, (var0) => {
-            return new Day22(var0);
-          }, new_problem_and_tick2);
-          let day = $1[0];
-          let effect = $1[1];
-          let model$1 = new Model(model.day_1, new Day2(day.input, new Ok("paste input here"), day.part_a, day.part_b), model.day_3);
-          return [model$1, effect];
-        } else {
-          let err = $[0];
-          let model$1 = new Model(model.day_1, (() => {
-            let _record = model.day_2;
-            return new Day2(_record.input, new Error(err), _record.part_a, _record.part_b);
-          })(), model.day_3);
-          return [model$1, none2()];
-        }
-      } else {
-        let $ = parse_b(model.day_2.input);
-        if ($ instanceof Ok) {
-          let parsed = $[0];
-          restart(anim_b);
-          let $1 = start_solving_b(model.day_2, parsed, solve2, (var0) => {
-            return new Day22(var0);
-          }, new_problem_and_tick2);
-          let day = $1[0];
-          let effect = $1[1];
-          let model$1 = new Model(model.day_1, new Day2(day.input, new Ok("paste input here"), day.part_a, day.part_b), model.day_3);
-          return [model$1, effect];
-        } else {
-          let err = $[0];
-          let model$1 = new Model(model.day_1, (() => {
-            let _record = model.day_2;
-            return new Day2(_record.input, new Error(err), _record.part_a, _record.part_b);
-          })(), model.day_3);
-          return [model$1, none2()];
-        }
-      }
-    } else {
-      let part = message$1.part;
-      let tick2 = message$1.tick;
-      let _block;
-      if (part instanceof A) {
-        _block = aol_solve_a(model.day_2, tick2, solve2, (var0) => {
-          return new Day22(var0);
-        });
-      } else {
-        _block = aol_solve_b(model.day_2, tick2, solve2, (var0) => {
-          return new Day22(var0);
-        });
-      }
-      let $ = _block;
-      let day_2 = $[0];
-      let effect = $[1];
-      let model$1 = new Model(model.day_1, day_2, model.day_3);
-      return [model$1, effect];
-    }
+    return update_day(sln2, model, message$1, model.day_2, (var0) => {
+      return new Day22(var0);
+    }, (model2, day_2) => {
+      return new Model(model2.day_1, day_2, model2.day_3);
+    });
   } else {
     let message$1 = message[0];
-    if (message$1 instanceof UserInputProblem) {
-      let input = message$1[0];
-      let $ = user_input_problem(model.day_3, parse3, input, solve_a2, (var0) => {
-        return new Day3(var0);
-      }, new_problem_and_tick_a);
-      let day_3 = $[0];
-      let effect = $[1];
-      let model$1 = new Model(model.day_1, model.day_2, day_3);
-      return [model$1, effect];
-    } else if (message$1 instanceof UserClickProblem) {
-      let part = message$1[0];
-      if (part instanceof A) {
-        let $ = parse3(model.day_3.input);
-        if ($ instanceof Ok) {
-          let parsed = $[0];
-          let $1 = start_solving_a(model.day_3, parsed, solve_a2, (var0) => {
-            return new Day3(var0);
-          }, new_problem_and_tick_a);
-          let day = $1[0];
-          let effect = $1[1];
-          let model$1 = new Model(model.day_1, model.day_2, new Day2(day.input, new Ok("paste input here"), day.part_a, day.part_b));
-          return [model$1, effect];
-        } else {
-          let err = $[0];
-          let model$1 = new Model(model.day_1, model.day_2, (() => {
-            let _record = model.day_3;
-            return new Day2(_record.input, new Error(err), _record.part_a, _record.part_b);
-          })());
-          return [model$1, none2()];
-        }
-      } else {
-        let $ = parse_b2(model.day_3.input);
-        if ($ instanceof Ok) {
-          let parsed = $[0];
-          let $1 = start_solving_b(model.day_3, parsed, solve_b2, (var0) => {
-            return new Day3(var0);
-          }, new_problem_and_tick_b);
-          let day = $1[0];
-          let effect = $1[1];
-          let model$1 = new Model(model.day_1, model.day_2, new Day2(day.input, new Ok("paste input here"), day.part_a, day.part_b));
-          return [model$1, effect];
-        } else {
-          let err = $[0];
-          let model$1 = new Model(model.day_1, model.day_2, (() => {
-            let _record = model.day_3;
-            return new Day2(_record.input, new Error(err), _record.part_a, _record.part_b);
-          })());
-          return [model$1, none2()];
-        }
-      }
-    } else {
-      let part = message$1.part;
-      let tick2 = message$1.tick;
-      let _block;
-      if (part instanceof A) {
-        _block = aol_solve_a(model.day_3, tick2, solve_a2, (var0) => {
-          return new Day3(var0);
-        });
-      } else {
-        _block = aol_solve_b(model.day_3, tick2, solve_b2, (var0) => {
-          return new Day3(var0);
-        });
-      }
-      let $ = _block;
-      let day_3 = $[0];
-      let effect = $[1];
-      let model$1 = new Model(model.day_1, model.day_2, day_3);
-      return [model$1, effect];
-    }
+    return update_day(sln3, model, message$1, model.day_3, (var0) => {
+      return new Day3(var0);
+    }, (model2, day_3) => {
+      return new Model(model2.day_1, model2.day_2, day_3);
+    });
   }
 }
 function init_day(example4) {
-  return new Day2(example4, new Ok("paste input here"), new StuffFor(Option$None$const, Option$None$const, 0), new StuffFor(Option$None$const, Option$None$const, 0));
+  return new Day(example4, new Ok("paste input here"), new StuffFor(Option$None$const, Option$None$const, 0), new StuffFor(Option$None$const, Option$None$const, 0));
 }
 function init(_) {
   let model = new Model(init_day(example), init_day(example2), init_day(example3));
@@ -10471,7 +10362,7 @@ function main2() {
   let app = application(init, update3, view);
   let $ = start4(app, "#app", undefined);
   if (!($ instanceof Ok)) {
-    throw makeError("let_assert", FILEPATH5, "aol", 19, "main", "Pattern match failed, no pattern matched the value.", { value: $, start: 399, end: 448, pattern_start: 410, pattern_end: 415 });
+    throw makeError("let_assert", FILEPATH5, "aol", 19, "main", "Pattern match failed, no pattern matched the value.", { value: $, start: 375, end: 424, pattern_start: 386, pattern_end: 391 });
   }
   return;
 }
