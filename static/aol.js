@@ -10464,14 +10464,14 @@ function viz2(problem) {
   let $ = problem.previous_answer;
   if ($ instanceof Some) {
     let previous_answer = $[0];
-    return div(prepend(style("overflow", "auto"), prepend(style("max-width", "80vw"), List$Empty$const)), prepend(p(prepend(style("height", "1.5em"), List$Empty$const), prepend(text3("line solution: "), working_repeat(previous_answer.line, previous_answer.repeat_len))), prepend(viz_step(previous_answer.line, previous_answer.repeat_len), List$Empty$const)));
+    return div(prepend(style("overflow", "auto"), prepend(style("max-width", "80vw"), List$Empty$const)), prepend(p(prepend(style("height", "1.5em"), prepend(style("white-space", "nowrap"), List$Empty$const)), prepend(text3("line solution: "), working_repeat(previous_answer.line, previous_answer.repeat_len))), prepend(viz_step(previous_answer.line, previous_answer.repeat_len), List$Empty$const)));
   } else {
     let $1 = problem.line;
     if ($1 instanceof Empty) {
       return none3();
     } else {
       let line2 = $1.head;
-      return div(prepend(style("overflow", "auto"), prepend(style("max-width", "80vw"), List$Empty$const)), prepend(p(prepend(style("height", "1.5em"), List$Empty$const), prepend(text3("try repeat len " + to_string(problem.try_repeat_len)), List$Empty$const)), prepend(viz_step(line2, problem.try_repeat_len), List$Empty$const)));
+      return div(prepend(style("overflow", "auto"), prepend(style("max-width", "80vw"), List$Empty$const)), prepend(p(prepend(style("height", "1.5em"), prepend(style("white-space", "nowrap"), List$Empty$const)), prepend(text3("try repeat len " + to_string(problem.try_repeat_len)), List$Empty$const)), prepend(viz_step(line2, problem.try_repeat_len), List$Empty$const)));
     }
   }
 }
