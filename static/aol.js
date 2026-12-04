@@ -10464,14 +10464,14 @@ function viz2(problem) {
   let $ = problem.previous_answer;
   if ($ instanceof Some) {
     let previous_answer = $[0];
-    return div(List$Empty$const, prepend(p(prepend(style("height", "1.5em"), prepend(style("align-content", "center"), List$Empty$const)), prepend(text3("line solution: "), working_repeat(previous_answer.line, previous_answer.repeat_len))), prepend(viz_step(previous_answer.line, previous_answer.repeat_len), List$Empty$const)));
+    return div(prepend(style("overflow", "visible"), List$Empty$const), prepend(p(prepend(style("height", "1.5em"), List$Empty$const), prepend(text3("line solution: "), working_repeat(previous_answer.line, previous_answer.repeat_len))), prepend(viz_step(previous_answer.line, previous_answer.repeat_len), List$Empty$const)));
   } else {
     let $1 = problem.line;
     if ($1 instanceof Empty) {
       return none3();
     } else {
       let line2 = $1.head;
-      return div(List$Empty$const, prepend(p(prepend(style("height", "1.5em"), prepend(style("align-content", "center"), List$Empty$const)), prepend(text3("try repeat len " + to_string(problem.try_repeat_len)), List$Empty$const)), prepend(viz_step(line2, problem.try_repeat_len), List$Empty$const)));
+      return div(prepend(style("overflow", "visible"), List$Empty$const), prepend(p(prepend(style("height", "1.5em"), List$Empty$const), prepend(text3("try repeat len " + to_string(problem.try_repeat_len)), List$Empty$const)), prepend(viz_step(line2, problem.try_repeat_len), List$Empty$const)));
     }
   }
 }
@@ -10595,7 +10595,7 @@ function solve_btn(user_click, btn_text, help_text) {
   })()), prepend(style("padding", "5px"), prepend(style("margin", "5px"), prepend(on_click(user_click), List$Empty$const)))), prepend(text3(btn_text), List$Empty$const));
 }
 function one_problem(btn, txt, viz3) {
-  return div(prepend(style("width", "500px"), prepend(style("padding", "10px"), prepend(style("min-height", "275px"), List$Empty$const))), prepend(div(List$Empty$const, prepend(btn, prepend((() => {
+  return div(prepend(style("width", "500px"), prepend(style("padding", "10px"), prepend(style("min-height", "285px"), List$Empty$const))), prepend(div(List$Empty$const, prepend(btn, prepend((() => {
     if (txt instanceof Some) {
       let txt$1 = txt[0];
       return span(List$Empty$const, prepend(text3(txt$1), List$Empty$const));
