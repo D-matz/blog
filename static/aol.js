@@ -299,6 +299,20 @@ function makeError(variant, file, module, line, fn, message, extra) {
     error[k] = extra[k];
   return error;
 }
+// build/dev/javascript/gleam_stdlib/gleam/option.mjs
+class Some extends CustomType {
+  constructor($0) {
+    super();
+    this[0] = $0;
+  }
+}
+var Option$isSome = (value) => value instanceof Some;
+var Option$Some$0 = (value) => value[0];
+
+class None extends CustomType {
+}
+var Option$None$const = new None;
+
 // build/dev/javascript/gleam_stdlib/dict.mjs
 var referenceMap = /* @__PURE__ */ new WeakMap;
 var tempDataView = /* @__PURE__ */ new DataView(/* @__PURE__ */ new ArrayBuffer(8));
@@ -719,20 +733,6 @@ function hashbit(hash, shift) {
   return 1 << (hash >>> shift & mask);
 }
 
-// build/dev/javascript/gleam_stdlib/gleam/option.mjs
-class Some extends CustomType {
-  constructor($0) {
-    super();
-    this[0] = $0;
-  }
-}
-var Option$isSome = (value) => value instanceof Some;
-var Option$Some$0 = (value) => value[0];
-
-class None extends CustomType {
-}
-var Option$None$const = new None;
-
 // build/dev/javascript/gleam_stdlib/gleam/dict.mjs
 function to_list(dict) {
   return fold(dict, List$Empty$const, (acc, key, value) => {
@@ -766,7 +766,7 @@ class Gt extends CustomType {
 var Order$Gt$const = new Gt;
 var Order$Gt = () => Order$Gt$const;
 
-// build/dev/javascript/gleam_stdlib/gleam/float.mjs
+// build/dev/javascript/gleam_stdlib/gleam/int.mjs
 function max(a, b) {
   let $ = a > b;
   if ($) {
@@ -777,44 +777,6 @@ function max(a, b) {
 }
 function min(a, b) {
   let $ = a < b;
-  if ($) {
-    return a;
-  } else {
-    return b;
-  }
-}
-function absolute_value(x) {
-  let $ = x >= 0;
-  if ($) {
-    return x;
-  } else {
-    return 0 - x;
-  }
-}
-function negate(x) {
-  return -1 * x;
-}
-function round2(x) {
-  let $ = x >= 0;
-  if ($) {
-    return round(x);
-  } else {
-    return 0 - round(negate(x));
-  }
-}
-function power2(base, exponent) {
-  let fractional = ceiling(exponent) - exponent > 0;
-  let $ = base < 0 && fractional || base === 0 && exponent < 0;
-  if ($) {
-    return new Error(undefined);
-  } else {
-    return new Ok(power(base, exponent));
-  }
-}
-
-// build/dev/javascript/gleam_stdlib/gleam/int.mjs
-function max2(a, b) {
-  let $ = a > b;
   if ($) {
     return a;
   } else {
@@ -835,6 +797,708 @@ function compare(a, b) {
   }
 }
 
+// build/dev/javascript/gleam_stdlib/gleam/dynamic/decode.mjs
+class DecodeError extends CustomType {
+  constructor(expected, found, path) {
+    super();
+    this.expected = expected;
+    this.found = found;
+    this.path = path;
+  }
+}
+class Decoder extends CustomType {
+  constructor(function$) {
+    super();
+    this.function = function$;
+  }
+}
+
+class Found extends CustomType {
+  constructor(value) {
+    super();
+    this.value = value;
+  }
+}
+var Lookup$Found = (value) => new Found(value);
+class Missing extends CustomType {
+}
+var Lookup$Missing$const = new Missing;
+var Lookup$Missing = () => Lookup$Missing$const;
+class InvalidIndex extends CustomType {
+}
+var Lookup$InvalidIndex$const = new InvalidIndex;
+var Lookup$InvalidIndex = () => Lookup$InvalidIndex$const;
+class InvalidKey extends CustomType {
+}
+var Lookup$InvalidKey$const = new InvalidKey;
+var Lookup$InvalidKey = () => Lookup$InvalidKey$const;
+var string = /* @__PURE__ */ new Decoder(decode_string);
+var bool = /* @__PURE__ */ new Decoder(decode_bool);
+var int = /* @__PURE__ */ new Decoder(decode_int);
+var float = /* @__PURE__ */ new Decoder(decode_float);
+function prefix_errors(key, errors) {
+  let key$1 = key_to_string(key);
+  return map2(errors, (error) => {
+    return new DecodeError(error.expected, error.found, prepend(key$1, error.path));
+  });
+}
+function list(inner) {
+  let decode_element = inner.function;
+  return new Decoder((data) => {
+    return decode_list(data, decode_element, prefix_errors);
+  });
+}
+function continue_with_errors(next, data, field, earlier) {
+  let $ = next(field).function(data);
+  let $1 = $[1];
+  if ($1 instanceof Empty) {
+    let value = $[0];
+    return [value, earlier];
+  } else {
+    let value = $[0];
+    let later = $1;
+    return [value, append2(earlier, later)];
+  }
+}
+function decode_error(expected, found) {
+  return prepend(new DecodeError(expected, classify_dynamic(found), List$Empty$const), List$Empty$const);
+}
+function missing_field_error(key) {
+  return prepend(new DecodeError("Field", "Nothing", prepend(key_to_string(key), List$Empty$const)), List$Empty$const);
+}
+function at(path, inner) {
+  let decode_inner = inner.function;
+  let step = (inner2, key) => {
+    return (data) => {
+      let $ = lookup_field(data, key);
+      if ($ instanceof Found) {
+        let child = $.value;
+        let $1 = inner2(child);
+        let $2 = $1[1];
+        if ($2 instanceof Empty) {
+          return $1;
+        } else {
+          let value = $1[0];
+          let errors = $2;
+          return [value, prefix_errors(key, errors)];
+        }
+      } else if ($ instanceof Missing) {
+        return [decode_inner(data)[0], missing_field_error(key)];
+      } else if ($ instanceof InvalidIndex) {
+        return [decode_inner(data)[0], decode_error("Indexable", data)];
+      } else {
+        return [decode_inner(data)[0], decode_error("Dict", data)];
+      }
+    };
+  };
+  return new Decoder(fold_right(path, decode_inner, step));
+}
+function subfield(field_path, field_decoder, next) {
+  let inner_decoder = at(field_path, field_decoder);
+  let decode_inner = inner_decoder.function;
+  return new Decoder((data) => {
+    let $ = decode_inner(data);
+    let $1 = $[1];
+    if ($1 instanceof Empty) {
+      let value = $[0];
+      return next(value).function(data);
+    } else {
+      let value = $[0];
+      let errors = $1;
+      return continue_with_errors(next, data, value, errors);
+    }
+  });
+}
+function run(data, decoder) {
+  let $ = decoder.function(data);
+  let maybe_invalid_data = $[0];
+  let errors = $[1];
+  if (errors instanceof Empty) {
+    return new Ok(maybe_invalid_data);
+  } else {
+    return new Error(errors);
+  }
+}
+function success(data) {
+  return new Decoder((_) => {
+    return [data, List$Empty$const];
+  });
+}
+function field(field_name, field_decoder, next) {
+  let decode_field = field_decoder.function;
+  return new Decoder((data) => {
+    let lookup_error = (errors) => {
+      let $2 = decode_field(data);
+      let placeholder = $2[0];
+      return continue_with_errors(next, data, placeholder, errors);
+    };
+    let $ = lookup_field(data, field_name);
+    if ($ instanceof Found) {
+      let child = $.value;
+      let $1 = decode_field(child);
+      let $2 = $1[1];
+      if ($2 instanceof Empty) {
+        let value = $1[0];
+        return next(value).function(data);
+      } else {
+        let value = $1[0];
+        let errors = $2;
+        let errors$1 = prefix_errors(field_name, errors);
+        return continue_with_errors(next, data, value, errors$1);
+      }
+    } else if ($ instanceof Missing) {
+      return lookup_error(missing_field_error(field_name));
+    } else if ($ instanceof InvalidIndex) {
+      return lookup_error(decode_error("Indexable", data));
+    } else {
+      return lookup_error(decode_error("Dict", data));
+    }
+  });
+}
+function decode_string(data) {
+  let $ = is_string(data);
+  if ($) {
+    return [identity2(data), List$Empty$const];
+  } else {
+    return ["", decode_error("String", data)];
+  }
+}
+function decode_bool(data) {
+  let $ = is_bool(data);
+  if ($) {
+    return [identity2(data), List$Empty$const];
+  } else {
+    return [false, decode_error("Bool", data)];
+  }
+}
+function decode_int(data) {
+  let $ = is_int(data);
+  if ($) {
+    return [identity2(data), List$Empty$const];
+  } else {
+    return [0, decode_error("Int", data)];
+  }
+}
+function decode_float(data) {
+  let $ = is_float(data);
+  if ($) {
+    return [identity2(data), List$Empty$const];
+  } else {
+    return [0, decode_error("Float", data)];
+  }
+}
+function map3(decoder, transformer) {
+  return new Decoder((d) => {
+    let $ = decoder.function(d);
+    let data = $[0];
+    let errors = $[1];
+    return [transformer(data), errors];
+  });
+}
+function then$(decoder, next) {
+  return new Decoder((dynamic_data) => {
+    let $ = decoder.function(dynamic_data);
+    let data = $[0];
+    let errors = $[1];
+    let decoder$1 = next(data);
+    let $1 = decoder$1.function(dynamic_data);
+    let layer = $1;
+    let data$1 = $1[0];
+    if (errors instanceof Empty) {
+      return layer;
+    } else {
+      return [data$1, errors];
+    }
+  });
+}
+function run_decoders(loop$data, loop$failure, loop$decoders) {
+  while (true) {
+    let data = loop$data;
+    let failure = loop$failure;
+    let decoders = loop$decoders;
+    if (decoders instanceof Empty) {
+      return failure;
+    } else {
+      let decoder = decoders.head;
+      let decoders$1 = decoders.tail;
+      let $ = decoder.function(data);
+      let layer = $;
+      let errors = $[1];
+      if (errors instanceof Empty) {
+        return layer;
+      } else {
+        loop$data = data;
+        loop$failure = failure;
+        loop$decoders = decoders$1;
+      }
+    }
+  }
+}
+function one_of(first, alternatives) {
+  return new Decoder((dynamic_data) => {
+    let $ = first.function(dynamic_data);
+    let layer = $;
+    let errors = $[1];
+    if (errors instanceof Empty) {
+      return layer;
+    } else {
+      return run_decoders(dynamic_data, layer, alternatives);
+    }
+  });
+}
+function failure(placeholder, name) {
+  return new Decoder((d) => {
+    return [placeholder, decode_error(name, d)];
+  });
+}
+function recursive(inner) {
+  return new Decoder((data) => {
+    let decoder = inner();
+    return decoder.function(data);
+  });
+}
+function identity2(value) {
+  return value;
+}
+
+// build/dev/javascript/gleam_stdlib/gleam_stdlib.mjs
+var Nil = undefined;
+function identity(x) {
+  return x;
+}
+function parse_int(value) {
+  if (/^[-+]?(\d+)$/.test(value)) {
+    return Result$Ok(parseInt(value));
+  } else {
+    return Result$Error(Nil);
+  }
+}
+function to_string(term) {
+  return term.toString();
+}
+function string_replace(string2, target, substitute) {
+  return string2.replaceAll(target, substitute);
+}
+function graphemes(string2) {
+  const iterator = graphemes_iterator(string2);
+  if (iterator) {
+    return arrayToList(Array.from(iterator).map((item) => item.segment));
+  } else {
+    return arrayToList(string2.match(/./gsu));
+  }
+}
+var segmenter = undefined;
+function graphemes_iterator(string2) {
+  if (globalThis.Intl && Intl.Segmenter) {
+    segmenter ||= new Intl.Segmenter;
+    return segmenter.segment(string2)[Symbol.iterator]();
+  }
+}
+function split(xs, pattern) {
+  return arrayToList(xs.split(pattern));
+}
+function starts_with(haystack, needle) {
+  return haystack.startsWith(needle);
+}
+var unicode_whitespaces = [
+  " ",
+  "\t",
+  `
+`,
+  "\v",
+  "\f",
+  "\r",
+  "",
+  "‎",
+  "‏",
+  "\u2028",
+  "\u2029"
+].join("");
+var trim_start_regex = /* @__PURE__ */ new RegExp(`^[${unicode_whitespaces}]*`);
+var trim_end_regex = /* @__PURE__ */ new RegExp(`[${unicode_whitespaces}]*$`);
+function trim_start(string2) {
+  return string2.replace(trim_start_regex, "");
+}
+function trim_end(string2) {
+  return string2.replace(trim_end_regex, "");
+}
+function ceiling(float2) {
+  return Math.ceil(float2);
+}
+function floor(float2) {
+  return Math.floor(float2);
+}
+function round2(float2) {
+  return Math.round(float2);
+}
+function power2(base, exponent) {
+  return Math.pow(base, exponent);
+}
+function classify_dynamic(data) {
+  if (typeof data === "string") {
+    return "String";
+  } else if (typeof data === "boolean") {
+    return "Bool";
+  } else if (isResult(data)) {
+    return "Result";
+  } else if (isList(data)) {
+    return "List";
+  } else if (data instanceof BitArray) {
+    return "BitArray";
+  } else if (data instanceof Dict) {
+    return "Dict";
+  } else if (Number.isInteger(data)) {
+    return "Int";
+  } else if (Array.isArray(data)) {
+    return `Array`;
+  } else if (typeof data === "number") {
+    return "Float";
+  } else if (data === null) {
+    return "Nil";
+  } else if (data === undefined) {
+    return "Nil";
+  } else {
+    const type = typeof data;
+    return type.charAt(0).toUpperCase() + type.slice(1);
+  }
+}
+function byte_size(string2) {
+  return new TextEncoder().encode(string2).length;
+}
+var MIN_I32 = -(2 ** 31);
+var MAX_I32 = 2 ** 31 - 1;
+var U32 = 2 ** 32;
+var MAX_SAFE = Number.MAX_SAFE_INTEGER;
+var MIN_SAFE = Number.MIN_SAFE_INTEGER;
+function float_to_string(float2) {
+  const string2 = float2.toString().replace("+", "");
+  if (string2.indexOf(".") >= 0) {
+    return string2;
+  } else {
+    const index2 = string2.indexOf("e");
+    if (index2 >= 0) {
+      return string2.slice(0, index2) + ".0" + string2.slice(index2);
+    } else if (globalThis.Number.isInteger(float2)) {
+      return string2 + ".0";
+    } else {
+      return "//js(" + string2 + ")";
+    }
+  }
+}
+
+class Inspector {
+  #references = new Set;
+  inspect(v) {
+    const t = typeof v;
+    if (v === true)
+      return "True";
+    if (v === false)
+      return "False";
+    if (v === null)
+      return "//js(null)";
+    if (v === undefined)
+      return "Nil";
+    if (t === "string")
+      return this.#string(v);
+    if (t === "bigint" || Number.isSafeInteger(v))
+      return v.toString();
+    if (t === "number")
+      return float_to_string(v);
+    if (v instanceof UtfCodepoint)
+      return this.#utfCodepoint(v);
+    if (v instanceof BitArray)
+      return this.#bit_array(v);
+    if (v instanceof RegExp)
+      return `//js(${v})`;
+    if (v instanceof Date)
+      return `//js(Date("${v.toISOString()}"))`;
+    if (v instanceof globalThis.Error)
+      return `//js(${v.toString()})`;
+    if (v instanceof Function) {
+      const args = [];
+      for (const i of Array(v.length).keys())
+        args.push(String.fromCharCode(i + 97));
+      return `//fn(${args.join(", ")}) { ... }`;
+    }
+    if (this.#references.size === this.#references.add(v).size) {
+      return "//js(circular reference)";
+    }
+    let printed;
+    if (Array.isArray(v)) {
+      printed = `#(${v.map((v2) => this.inspect(v2)).join(", ")})`;
+    } else if (isList(v)) {
+      printed = this.#list(v);
+    } else if (v instanceof CustomType) {
+      printed = this.#customType(v);
+    } else if (v instanceof Dict) {
+      printed = this.#dict(v);
+    } else if (v instanceof Set) {
+      return `//js(Set(${[...v].map((v2) => this.inspect(v2)).join(", ")}))`;
+    } else {
+      printed = this.#object(v);
+    }
+    this.#references.delete(v);
+    return printed;
+  }
+  #object(v) {
+    const name = Object.getPrototypeOf(v)?.constructor?.name || "Object";
+    const props = [];
+    for (const k of Object.keys(v)) {
+      props.push(`${this.inspect(k)}: ${this.inspect(v[k])}`);
+    }
+    const body = props.length ? " " + props.join(", ") + " " : "";
+    const head = name === "Object" ? "" : name + " ";
+    return `//js(${head}{${body}})`;
+  }
+  #dict(map4) {
+    let body = "dict.from_list([";
+    let first = true;
+    body = fold(map4, body, (body2, key, value) => {
+      if (!first)
+        body2 = body2 + ", ";
+      first = false;
+      return body2 + "#(" + this.inspect(key) + ", " + this.inspect(value) + ")";
+    });
+    return body + "])";
+  }
+  #customType(record) {
+    const props = Object.keys(record).map((label) => {
+      const value = this.inspect(record[label]);
+      return isNaN(parseInt(label)) ? `${label}: ${value}` : value;
+    }).join(", ");
+    return props ? `${record.constructor.name}(${props})` : record.constructor.name;
+  }
+  #list(list2) {
+    if (List$isEmpty(list2)) {
+      return "[]";
+    }
+    let char_out = 'charlist.from_string("';
+    let list_out = "[";
+    let current = list2;
+    while (List$isNonEmpty(current)) {
+      let element = current.head;
+      current = current.tail;
+      if (list_out !== "[") {
+        list_out += ", ";
+      }
+      list_out += this.inspect(element);
+      if (char_out) {
+        if (Number.isInteger(element) && element >= 32 && element <= 126) {
+          char_out += String.fromCharCode(element);
+        } else {
+          char_out = null;
+        }
+      }
+    }
+    if (char_out) {
+      return char_out + '")';
+    } else {
+      return list_out + "]";
+    }
+  }
+  #string(str) {
+    let new_str = '"';
+    for (let i = 0;i < str.length; i++) {
+      const char = str[i];
+      switch (char) {
+        case `
+`:
+          new_str += "\\n";
+          break;
+        case "\r":
+          new_str += "\\r";
+          break;
+        case "\t":
+          new_str += "\\t";
+          break;
+        case "\f":
+          new_str += "\\f";
+          break;
+        case "\\":
+          new_str += "\\\\";
+          break;
+        case '"':
+          new_str += "\\\"";
+          break;
+        default:
+          if (char < " " || char > "~" && char < " ") {
+            new_str += "\\u{" + char.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0") + "}";
+          } else {
+            new_str += char;
+          }
+      }
+    }
+    new_str += '"';
+    return new_str;
+  }
+  #utfCodepoint(codepoint) {
+    return `//utfcodepoint(${String.fromCodePoint(codepoint.value)})`;
+  }
+  #bit_array(bits2) {
+    if (bits2.bitSize === 0) {
+      return "<<>>";
+    }
+    let acc = "<<";
+    for (let i = 0;i < bits2.byteSize - 1; i++) {
+      acc += bits2.byteAt(i).toString();
+      acc += ", ";
+    }
+    if (bits2.byteSize * 8 === bits2.bitSize) {
+      acc += bits2.byteAt(bits2.byteSize - 1).toString();
+    } else {
+      const trailingBitsCount = bits2.bitSize % 8;
+      acc += bits2.byteAt(bits2.byteSize - 1) >> 8 - trailingBitsCount;
+      acc += `:size(${trailingBitsCount})`;
+    }
+    acc += ">>";
+    return acc;
+  }
+}
+function key_to_string(key) {
+  if (typeof key === "string")
+    return key;
+  if (Number.isInteger(key))
+    return "" + key;
+  if (typeof key === "number")
+    return float_to_string(key);
+  return "<" + classify_dynamic(key) + ">";
+}
+function lookup_field(data, key) {
+  if (data instanceof Dict) {
+    const result = get(data, key);
+    return Result$isOk(result) ? Lookup$Found(Result$Ok$0(result)) : Lookup$Missing();
+  }
+  if (data instanceof WeakMap || data instanceof Map) {
+    return data.has(key) ? Lookup$Found(data.get(key)) : Lookup$Missing();
+  }
+  const key_is_int = Number.isInteger(key);
+  if (key_is_int && key >= 0 && key < 8 && isList(data)) {
+    for (let i = 0;List$isNonEmpty(data); i++, data = List$NonEmpty$rest(data)) {
+      if (i === key)
+        return Lookup$Found(List$NonEmpty$first(data));
+    }
+    return Lookup$InvalidIndex();
+  }
+  if (data !== null && typeof data === "object") {
+    return key in data ? Lookup$Found(data[key]) : Lookup$Missing();
+  }
+  return key_is_int ? Lookup$InvalidIndex() : Lookup$InvalidKey();
+}
+function decode_list(data, decode, prefix_errors2) {
+  if (Array.isArray(data))
+    return decode_array(data, decode, prefix_errors2);
+  if (isList(data))
+    return decode_gleam_list(data, decode, prefix_errors2);
+  return [List$Empty(), decode_error("List", data)];
+}
+function decode_array(data, decode, prefix_errors2) {
+  let converted = new Array(data.length);
+  for (let index2 = 0;index2 < data.length; ++index2) {
+    const [element, errors] = decode(data[index2]);
+    if (List$isNonEmpty(errors))
+      return [List$Empty(), prefix_errors2(String(index2), errors)];
+    converted[index2] = element;
+  }
+  return [arrayToList(converted), List$Empty()];
+}
+function decode_gleam_list(data, decode, prefix_errors2) {
+  let converted = [];
+  for (let index2 = 0;List$isNonEmpty(data); ++index2, data = List$NonEmpty$rest(data)) {
+    const [element, errors] = decode(List$NonEmpty$first(data));
+    if (List$isNonEmpty(errors))
+      return [List$Empty(), prefix_errors2(String(index2), errors)];
+    converted.push(element);
+  }
+  return [arrayToList(converted), List$Empty()];
+}
+function is_float(data) {
+  return typeof data === "number";
+}
+function is_bool(data) {
+  return typeof data === "boolean";
+}
+function is_int(data) {
+  return Number.isInteger(data);
+}
+function is_string(data) {
+  return typeof data === "string";
+}
+function arrayToList(array) {
+  let list2 = List$Empty();
+  let i = array.length;
+  while (i--) {
+    list2 = List$NonEmpty(array[i], list2);
+  }
+  return list2;
+}
+function isList(data) {
+  return List$isEmpty(data) || List$isNonEmpty(data);
+}
+function isResult(data) {
+  return Result$isOk(data) || Result$isError(data);
+}
+
+// build/dev/javascript/gleam_stdlib/gleam/float.mjs
+function max2(a, b) {
+  let $ = a > b;
+  if ($) {
+    return a;
+  } else {
+    return b;
+  }
+}
+function min2(a, b) {
+  let $ = a < b;
+  if ($) {
+    return a;
+  } else {
+    return b;
+  }
+}
+function absolute_value(x) {
+  let $ = x >= 0;
+  if ($) {
+    return x;
+  } else {
+    return 0 - x;
+  }
+}
+function loosely_equals(a, b, tolerance) {
+  let difference = absolute_value(a - b);
+  return difference <= tolerance;
+}
+function negate(x) {
+  return -1 * x;
+}
+function round(x) {
+  let $ = x >= 0;
+  if ($) {
+    return round2(x);
+  } else {
+    return 0 - round2(negate(x));
+  }
+}
+function power(base, exponent) {
+  let fractional = ceiling(exponent) - exponent > 0;
+  let $ = base < 0 && fractional || base === 0 && exponent < 0;
+  if ($) {
+    return new Error(undefined);
+  } else {
+    return new Ok(power2(base, exponent));
+  }
+}
+function divide(a, b) {
+  if (b === 0) {
+    return new Error(undefined);
+  } else {
+    let b$1 = b;
+    return new Ok(divideFloat(a, b$1));
+  }
+}
+function multiply(a, b) {
+  return a * b;
+}
+
 // build/dev/javascript/gleam_stdlib/gleam/list.mjs
 class Ascending extends CustomType {
 }
@@ -845,19 +1509,19 @@ class Descending extends CustomType {
 var Sorting$Descending$const = new Descending;
 function length_loop(loop$list, loop$count) {
   while (true) {
-    let list = loop$list;
+    let list2 = loop$list;
     let count = loop$count;
-    if (list instanceof Empty) {
+    if (list2 instanceof Empty) {
       return count;
     } else {
-      let list$1 = list.tail;
+      let list$1 = list2.tail;
       loop$list = list$1;
       loop$count = count + 1;
     }
   }
 }
-function length(list) {
-  return length_loop(list, 0);
+function length(list2) {
+  return length_loop(list2, 0);
 }
 function reverse_and_prepend(loop$prefix, loop$suffix) {
   while (true) {
@@ -873,45 +1537,45 @@ function reverse_and_prepend(loop$prefix, loop$suffix) {
     }
   }
 }
-function reverse(list) {
-  return reverse_and_prepend(list, List$Empty$const);
+function reverse(list2) {
+  return reverse_and_prepend(list2, List$Empty$const);
 }
 function contains(loop$list, loop$elem) {
   while (true) {
-    let list = loop$list;
+    let list2 = loop$list;
     let elem = loop$elem;
-    if (list instanceof Empty) {
+    if (list2 instanceof Empty) {
       return false;
     } else {
-      let first$1 = list.head;
+      let first$1 = list2.head;
       if (isEqual(first$1, elem)) {
         return true;
       } else {
-        let rest$1 = list.tail;
+        let rest$1 = list2.tail;
         loop$list = rest$1;
         loop$elem = elem;
       }
     }
   }
 }
-function first(list) {
-  if (list instanceof Empty) {
+function first(list2) {
+  if (list2 instanceof Empty) {
     return new Error(undefined);
   } else {
-    let first$1 = list.head;
+    let first$1 = list2.head;
     return new Ok(first$1);
   }
 }
 function filter_loop(loop$list, loop$fun, loop$acc) {
   while (true) {
-    let list = loop$list;
+    let list2 = loop$list;
     let fun = loop$fun;
     let acc = loop$acc;
-    if (list instanceof Empty) {
+    if (list2 instanceof Empty) {
       return reverse(acc);
     } else {
-      let first$1 = list.head;
-      let rest$1 = list.tail;
+      let first$1 = list2.head;
+      let rest$1 = list2.tail;
       let _block;
       let $ = fun(first$1);
       if ($) {
@@ -926,39 +1590,39 @@ function filter_loop(loop$list, loop$fun, loop$acc) {
     }
   }
 }
-function filter(list, predicate) {
-  return filter_loop(list, predicate, List$Empty$const);
+function filter(list2, predicate) {
+  return filter_loop(list2, predicate, List$Empty$const);
 }
 function map_loop(loop$list, loop$fun, loop$acc) {
   while (true) {
-    let list = loop$list;
+    let list2 = loop$list;
     let fun = loop$fun;
     let acc = loop$acc;
-    if (list instanceof Empty) {
+    if (list2 instanceof Empty) {
       return reverse(acc);
     } else {
-      let first$1 = list.head;
-      let rest$1 = list.tail;
+      let first$1 = list2.head;
+      let rest$1 = list2.tail;
       loop$list = rest$1;
       loop$fun = fun;
       loop$acc = prepend(fun(first$1), acc);
     }
   }
 }
-function map2(list, fun) {
-  return map_loop(list, fun, List$Empty$const);
+function map2(list2, fun) {
+  return map_loop(list2, fun, List$Empty$const);
 }
 function map_fold_loop(loop$list, loop$fun, loop$acc, loop$list_acc) {
   while (true) {
-    let list = loop$list;
+    let list2 = loop$list;
     let fun = loop$fun;
     let acc = loop$acc;
     let list_acc = loop$list_acc;
-    if (list instanceof Empty) {
+    if (list2 instanceof Empty) {
       return [acc, reverse(list_acc)];
     } else {
-      let first$1 = list.head;
-      let rest$1 = list.tail;
+      let first$1 = list2.head;
+      let rest$1 = list2.tail;
       let $ = fun(acc, first$1);
       let acc$1 = $[0];
       let first$2 = $[1];
@@ -969,19 +1633,19 @@ function map_fold_loop(loop$list, loop$fun, loop$acc, loop$list_acc) {
     }
   }
 }
-function map_fold(list, initial, fun) {
-  return map_fold_loop(list, fun, initial, List$Empty$const);
+function map_fold(list2, initial, fun) {
+  return map_fold_loop(list2, fun, initial, List$Empty$const);
 }
 function try_map_loop(loop$list, loop$fun, loop$acc) {
   while (true) {
-    let list = loop$list;
+    let list2 = loop$list;
     let fun = loop$fun;
     let acc = loop$acc;
-    if (list instanceof Empty) {
+    if (list2 instanceof Empty) {
       return new Ok(reverse(acc));
     } else {
-      let first$1 = list.head;
-      let rest$1 = list.tail;
+      let first$1 = list2.head;
+      let rest$1 = list2.tail;
       let $ = fun(first$1);
       if ($ instanceof Ok) {
         let first$2 = $[0];
@@ -994,23 +1658,23 @@ function try_map_loop(loop$list, loop$fun, loop$acc) {
     }
   }
 }
-function try_map(list, fun) {
-  return try_map_loop(list, fun, List$Empty$const);
+function try_map(list2, fun) {
+  return try_map_loop(list2, fun, List$Empty$const);
 }
 function take_loop(loop$list, loop$n, loop$acc) {
   while (true) {
-    let list = loop$list;
+    let list2 = loop$list;
     let n = loop$n;
     let acc = loop$acc;
     let $ = n <= 0;
     if ($) {
       return reverse(acc);
     } else {
-      if (list instanceof Empty) {
+      if (list2 instanceof Empty) {
         return reverse(acc);
       } else {
-        let first$1 = list.head;
-        let rest$1 = list.tail;
+        let first$1 = list2.head;
+        let rest$1 = list2.tail;
         loop$list = rest$1;
         loop$n = n - 1;
         loop$acc = prepend(first$1, acc);
@@ -1018,8 +1682,8 @@ function take_loop(loop$list, loop$n, loop$acc) {
     }
   }
 }
-function take(list, n) {
-  return take_loop(list, n, List$Empty$const);
+function take(list2, n) {
+  return take_loop(list2, n, List$Empty$const);
 }
 function append_loop(loop$first, loop$second) {
   while (true) {
@@ -1035,7 +1699,7 @@ function append_loop(loop$first, loop$second) {
     }
   }
 }
-function append(first2, second) {
+function append2(first2, second) {
   return append_loop(reverse(first2), second);
 }
 function flatten_loop(loop$lists, loop$acc) {
@@ -1045,10 +1709,10 @@ function flatten_loop(loop$lists, loop$acc) {
     if (lists instanceof Empty) {
       return reverse(acc);
     } else {
-      let list = lists.head;
+      let list2 = lists.head;
       let further_lists = lists.tail;
       loop$lists = further_lists;
-      loop$acc = reverse_and_prepend(list, acc);
+      loop$acc = reverse_and_prepend(list2, acc);
     }
   }
 }
@@ -1057,39 +1721,60 @@ function flatten(lists) {
 }
 function fold2(loop$list, loop$initial, loop$fun) {
   while (true) {
-    let list = loop$list;
+    let list2 = loop$list;
     let initial = loop$initial;
     let fun = loop$fun;
-    if (list instanceof Empty) {
+    if (list2 instanceof Empty) {
       return initial;
     } else {
-      let first$1 = list.head;
-      let rest$1 = list.tail;
+      let first$1 = list2.head;
+      let rest$1 = list2.tail;
       loop$list = rest$1;
       loop$initial = fun(initial, first$1);
       loop$fun = fun;
     }
   }
 }
-function fold_right(list, initial, fun) {
-  if (list instanceof Empty) {
+function fold_right(list2, initial, fun) {
+  if (list2 instanceof Empty) {
     return initial;
   } else {
-    let first$1 = list.head;
-    let rest$1 = list.tail;
+    let first$1 = list2.head;
+    let rest$1 = list2.tail;
     return fun(fold_right(rest$1, initial, fun), first$1);
   }
 }
+function index_fold_loop(loop$over, loop$acc, loop$with, loop$index) {
+  while (true) {
+    let over = loop$over;
+    let acc = loop$acc;
+    let with$ = loop$with;
+    let index2 = loop$index;
+    if (over instanceof Empty) {
+      return acc;
+    } else {
+      let first$1 = over.head;
+      let rest$1 = over.tail;
+      loop$over = rest$1;
+      loop$acc = with$(acc, first$1, index2);
+      loop$with = with$;
+      loop$index = index2 + 1;
+    }
+  }
+}
+function index_fold(list2, initial, fun) {
+  return index_fold_loop(list2, initial, fun, 0);
+}
 function unique_loop(loop$list, loop$seen, loop$acc) {
   while (true) {
-    let list = loop$list;
+    let list2 = loop$list;
     let seen = loop$seen;
     let acc = loop$acc;
-    if (list instanceof Empty) {
+    if (list2 instanceof Empty) {
       return reverse(acc);
     } else {
-      let first$1 = list.head;
-      let rest$1 = list.tail;
+      let first$1 = list2.head;
+      let rest$1 = list2.tail;
       let $ = has(seen, first$1);
       if ($) {
         loop$list = rest$1;
@@ -1103,8 +1788,8 @@ function unique_loop(loop$list, loop$seen, loop$acc) {
     }
   }
 }
-function unique(list) {
-  return unique_loop(list, make(), List$Empty$const);
+function unique(list2) {
+  return unique_loop(list2, make(), List$Empty$const);
 }
 function merge_descendings(loop$list1, loop$list2, loop$compare, loop$acc) {
   while (true) {
@@ -1113,11 +1798,11 @@ function merge_descendings(loop$list1, loop$list2, loop$compare, loop$acc) {
     let compare3 = loop$compare;
     let acc = loop$acc;
     if (list1 instanceof Empty) {
-      let list = list2;
-      return reverse_and_prepend(list, acc);
+      let list3 = list2;
+      return reverse_and_prepend(list3, acc);
     } else if (list2 instanceof Empty) {
-      let list = list1;
-      return reverse_and_prepend(list, acc);
+      let list3 = list1;
+      return reverse_and_prepend(list3, acc);
     } else {
       let first1 = list1.head;
       let rest1 = list1.tail;
@@ -1174,11 +1859,11 @@ function merge_ascendings(loop$list1, loop$list2, loop$compare, loop$acc) {
     let compare3 = loop$compare;
     let acc = loop$acc;
     if (list1 instanceof Empty) {
-      let list = list2;
-      return reverse_and_prepend(list, acc);
+      let list3 = list2;
+      return reverse_and_prepend(list3, acc);
     } else if (list2 instanceof Empty) {
-      let list = list1;
-      return reverse_and_prepend(list, acc);
+      let list3 = list1;
+      return reverse_and_prepend(list3, acc);
     } else {
       let first1 = list1.head;
       let rest1 = list1.tail;
@@ -1258,22 +1943,22 @@ function merge_all(loop$sequences, loop$direction, loop$compare) {
 }
 function sequences(loop$list, loop$compare, loop$growing, loop$direction, loop$prev, loop$acc) {
   while (true) {
-    let list = loop$list;
+    let list2 = loop$list;
     let compare3 = loop$compare;
     let growing = loop$growing;
     let direction = loop$direction;
     let prev = loop$prev;
     let acc = loop$acc;
     let growing$1 = prepend(prev, growing);
-    if (list instanceof Empty) {
+    if (list2 instanceof Empty) {
       if (direction instanceof Ascending) {
         return prepend(reverse(growing$1), acc);
       } else {
         return prepend(growing$1, acc);
       }
     } else {
-      let new$1 = list.head;
-      let rest$1 = list.tail;
+      let new$1 = list2.head;
+      let rest$1 = list2.tail;
       let $ = compare3(prev, new$1);
       if (direction instanceof Ascending) {
         if ($ instanceof Lt) {
@@ -1392,15 +2077,15 @@ function sequences(loop$list, loop$compare, loop$growing, loop$direction, loop$p
     }
   }
 }
-function sort(list, compare3) {
-  if (list instanceof Empty) {
-    return list;
+function sort(list2, compare3) {
+  if (list2 instanceof Empty) {
+    return list2;
   } else {
-    let $ = list.tail;
+    let $ = list2.tail;
     if ($ instanceof Empty) {
-      return list;
+      return list2;
     } else {
-      let x = list.head;
+      let x = list2.head;
       let y = $.head;
       let rest$1 = $.tail;
       let _block;
@@ -1433,18 +2118,18 @@ function repeat_loop(loop$item, loop$times, loop$acc) {
     }
   }
 }
-function repeat(a, times) {
+function repeat2(a, times) {
   return repeat_loop(a, times, List$Empty$const);
 }
 function each(loop$list, loop$f) {
   while (true) {
-    let list = loop$list;
+    let list2 = loop$list;
     let f = loop$f;
-    if (list instanceof Empty) {
+    if (list2 instanceof Empty) {
       return;
     } else {
-      let first$1 = list.head;
-      let rest$1 = list.tail;
+      let first$1 = list2.head;
+      let rest$1 = list2.tail;
       f(first$1);
       loop$list = rest$1;
       loop$f = f;
@@ -1453,14 +2138,14 @@ function each(loop$list, loop$f) {
 }
 function max_loop(loop$list, loop$compare, loop$max) {
   while (true) {
-    let list = loop$list;
+    let list2 = loop$list;
     let compare3 = loop$compare;
     let max3 = loop$max;
-    if (list instanceof Empty) {
+    if (list2 instanceof Empty) {
       return max3;
     } else {
-      let first$1 = list.head;
-      let rest$1 = list.tail;
+      let first$1 = list2.head;
+      let rest$1 = list2.tail;
       let $ = compare3(first$1, max3);
       if ($ instanceof Lt) {
         loop$list = rest$1;
@@ -1478,12 +2163,12 @@ function max_loop(loop$list, loop$compare, loop$max) {
     }
   }
 }
-function max3(list, compare3) {
-  if (list instanceof Empty) {
+function max3(list2, compare3) {
+  if (list2 instanceof Empty) {
     return new Error(undefined);
   } else {
-    let first$1 = list.head;
-    let rest$1 = list.tail;
+    let first$1 = list2.head;
+    let rest$1 = list2.tail;
     return new Ok(max_loop(rest$1, compare3, first$1));
   }
 }
@@ -1501,6 +2186,12 @@ var Direction$Leading$const = new Leading;
 class Trailing extends CustomType {
 }
 var Direction$Trailing$const = new Trailing;
+function replace(string2, pattern, substitute) {
+  let _pipe = string2;
+  let _pipe$1 = identity(_pipe);
+  let _pipe$2 = string_replace(_pipe$1, pattern, substitute);
+  return identity(_pipe$2);
+}
 function split2(x, substring) {
   if (substring === "") {
     return graphemes(x);
@@ -1518,10 +2209,10 @@ function concat_loop(loop$strings, loop$accumulator) {
     if (strings instanceof Empty) {
       return accumulator;
     } else {
-      let string = strings.head;
+      let string2 = strings.head;
       let strings$1 = strings.tail;
       loop$strings = strings$1;
-      loop$accumulator = accumulator + string;
+      loop$accumulator = accumulator + string2;
     }
   }
 }
@@ -1536,11 +2227,11 @@ function join_loop(loop$strings, loop$separator, loop$accumulator) {
     if (strings instanceof Empty) {
       return accumulator;
     } else {
-      let string = strings.head;
+      let string2 = strings.head;
       let strings$1 = strings.tail;
       loop$strings = strings$1;
       loop$separator = separator;
-      loop$accumulator = accumulator + separator + string;
+      loop$accumulator = accumulator + separator + string2;
     }
   }
 }
@@ -1553,486 +2244,10 @@ function join(strings, separator) {
     return join_loop(rest, separator, first$1);
   }
 }
-function trim(string) {
-  let _pipe = string;
+function trim(string2) {
+  let _pipe = string2;
   let _pipe$1 = trim_start(_pipe);
   return trim_end(_pipe$1);
-}
-
-// build/dev/javascript/gleam_stdlib/gleam/dynamic/decode.mjs
-class DecodeError extends CustomType {
-  constructor(expected, found, path) {
-    super();
-    this.expected = expected;
-    this.found = found;
-    this.path = path;
-  }
-}
-class Decoder extends CustomType {
-  constructor(function$) {
-    super();
-    this.function = function$;
-  }
-}
-
-class Found extends CustomType {
-  constructor(value) {
-    super();
-    this.value = value;
-  }
-}
-var Lookup$Found = (value) => new Found(value);
-class Missing extends CustomType {
-}
-var Lookup$Missing$const = new Missing;
-var Lookup$Missing = () => Lookup$Missing$const;
-class InvalidIndex extends CustomType {
-}
-var Lookup$InvalidIndex$const = new InvalidIndex;
-var Lookup$InvalidIndex = () => Lookup$InvalidIndex$const;
-class InvalidKey extends CustomType {
-}
-var Lookup$InvalidKey$const = new InvalidKey;
-var Lookup$InvalidKey = () => Lookup$InvalidKey$const;
-var string = /* @__PURE__ */ new Decoder(decode_string);
-function prefix_errors(key, errors) {
-  let key$1 = key_to_string(key);
-  return map2(errors, (error) => {
-    return new DecodeError(error.expected, error.found, prepend(key$1, error.path));
-  });
-}
-function continue_with_errors(next, data, field, earlier) {
-  let $ = next(field).function(data);
-  let $1 = $[1];
-  if ($1 instanceof Empty) {
-    let value = $[0];
-    return [value, earlier];
-  } else {
-    let value = $[0];
-    let later = $1;
-    return [value, append(earlier, later)];
-  }
-}
-function decode_error(expected, found) {
-  return prepend(new DecodeError(expected, classify_dynamic(found), List$Empty$const), List$Empty$const);
-}
-function missing_field_error(key) {
-  return prepend(new DecodeError("Field", "Nothing", prepend(key_to_string(key), List$Empty$const)), List$Empty$const);
-}
-function at(path, inner) {
-  let decode_inner = inner.function;
-  let step = (inner2, key) => {
-    return (data) => {
-      let $ = lookup_field(data, key);
-      if ($ instanceof Found) {
-        let child = $.value;
-        let $1 = inner2(child);
-        let $2 = $1[1];
-        if ($2 instanceof Empty) {
-          return $1;
-        } else {
-          let value = $1[0];
-          let errors = $2;
-          return [value, prefix_errors(key, errors)];
-        }
-      } else if ($ instanceof Missing) {
-        return [decode_inner(data)[0], missing_field_error(key)];
-      } else if ($ instanceof InvalidIndex) {
-        return [decode_inner(data)[0], decode_error("Indexable", data)];
-      } else {
-        return [decode_inner(data)[0], decode_error("Dict", data)];
-      }
-    };
-  };
-  return new Decoder(fold_right(path, decode_inner, step));
-}
-function subfield(field_path, field_decoder, next) {
-  let inner_decoder = at(field_path, field_decoder);
-  let decode_inner = inner_decoder.function;
-  return new Decoder((data) => {
-    let $ = decode_inner(data);
-    let $1 = $[1];
-    if ($1 instanceof Empty) {
-      let value = $[0];
-      return next(value).function(data);
-    } else {
-      let value = $[0];
-      let errors = $1;
-      return continue_with_errors(next, data, value, errors);
-    }
-  });
-}
-function run(data, decoder) {
-  let $ = decoder.function(data);
-  let maybe_invalid_data = $[0];
-  let errors = $[1];
-  if (errors instanceof Empty) {
-    return new Ok(maybe_invalid_data);
-  } else {
-    return new Error(errors);
-  }
-}
-function success(data) {
-  return new Decoder((_) => {
-    return [data, List$Empty$const];
-  });
-}
-function decode_string(data) {
-  let $ = is_string(data);
-  if ($) {
-    return [identity2(data), List$Empty$const];
-  } else {
-    return ["", decode_error("String", data)];
-  }
-}
-function map3(decoder, transformer) {
-  return new Decoder((d) => {
-    let $ = decoder.function(d);
-    let data = $[0];
-    let errors = $[1];
-    return [transformer(data), errors];
-  });
-}
-function identity2(value) {
-  return value;
-}
-
-// build/dev/javascript/gleam_stdlib/gleam_stdlib.mjs
-var Nil = undefined;
-function identity(x) {
-  return x;
-}
-function parse_int(value) {
-  if (/^[-+]?(\d+)$/.test(value)) {
-    return Result$Ok(parseInt(value));
-  } else {
-    return Result$Error(Nil);
-  }
-}
-function to_string(term) {
-  return term.toString();
-}
-function graphemes(string2) {
-  const iterator = graphemes_iterator(string2);
-  if (iterator) {
-    return arrayToList(Array.from(iterator).map((item) => item.segment));
-  } else {
-    return arrayToList(string2.match(/./gsu));
-  }
-}
-var segmenter = undefined;
-function graphemes_iterator(string2) {
-  if (globalThis.Intl && Intl.Segmenter) {
-    segmenter ||= new Intl.Segmenter;
-    return segmenter.segment(string2)[Symbol.iterator]();
-  }
-}
-function split(xs, pattern) {
-  return arrayToList(xs.split(pattern));
-}
-function starts_with(haystack, needle) {
-  return haystack.startsWith(needle);
-}
-var unicode_whitespaces = [
-  " ",
-  "\t",
-  `
-`,
-  "\v",
-  "\f",
-  "\r",
-  "",
-  "‎",
-  "‏",
-  "\u2028",
-  "\u2029"
-].join("");
-var trim_start_regex = /* @__PURE__ */ new RegExp(`^[${unicode_whitespaces}]*`);
-var trim_end_regex = /* @__PURE__ */ new RegExp(`[${unicode_whitespaces}]*$`);
-function trim_start(string2) {
-  return string2.replace(trim_start_regex, "");
-}
-function trim_end(string2) {
-  return string2.replace(trim_end_regex, "");
-}
-function ceiling(float) {
-  return Math.ceil(float);
-}
-function floor(float) {
-  return Math.floor(float);
-}
-function round(float) {
-  return Math.round(float);
-}
-function power(base, exponent) {
-  return Math.pow(base, exponent);
-}
-function classify_dynamic(data) {
-  if (typeof data === "string") {
-    return "String";
-  } else if (typeof data === "boolean") {
-    return "Bool";
-  } else if (isResult(data)) {
-    return "Result";
-  } else if (isList(data)) {
-    return "List";
-  } else if (data instanceof BitArray) {
-    return "BitArray";
-  } else if (data instanceof Dict) {
-    return "Dict";
-  } else if (Number.isInteger(data)) {
-    return "Int";
-  } else if (Array.isArray(data)) {
-    return `Array`;
-  } else if (typeof data === "number") {
-    return "Float";
-  } else if (data === null) {
-    return "Nil";
-  } else if (data === undefined) {
-    return "Nil";
-  } else {
-    const type = typeof data;
-    return type.charAt(0).toUpperCase() + type.slice(1);
-  }
-}
-function byte_size(string2) {
-  return new TextEncoder().encode(string2).length;
-}
-var MIN_I32 = -(2 ** 31);
-var MAX_I32 = 2 ** 31 - 1;
-var U32 = 2 ** 32;
-var MAX_SAFE = Number.MAX_SAFE_INTEGER;
-var MIN_SAFE = Number.MIN_SAFE_INTEGER;
-function float_to_string(float) {
-  const string2 = float.toString().replace("+", "");
-  if (string2.indexOf(".") >= 0) {
-    return string2;
-  } else {
-    const index2 = string2.indexOf("e");
-    if (index2 >= 0) {
-      return string2.slice(0, index2) + ".0" + string2.slice(index2);
-    } else if (globalThis.Number.isInteger(float)) {
-      return string2 + ".0";
-    } else {
-      return "//js(" + string2 + ")";
-    }
-  }
-}
-
-class Inspector {
-  #references = new Set;
-  inspect(v) {
-    const t = typeof v;
-    if (v === true)
-      return "True";
-    if (v === false)
-      return "False";
-    if (v === null)
-      return "//js(null)";
-    if (v === undefined)
-      return "Nil";
-    if (t === "string")
-      return this.#string(v);
-    if (t === "bigint" || Number.isSafeInteger(v))
-      return v.toString();
-    if (t === "number")
-      return float_to_string(v);
-    if (v instanceof UtfCodepoint)
-      return this.#utfCodepoint(v);
-    if (v instanceof BitArray)
-      return this.#bit_array(v);
-    if (v instanceof RegExp)
-      return `//js(${v})`;
-    if (v instanceof Date)
-      return `//js(Date("${v.toISOString()}"))`;
-    if (v instanceof globalThis.Error)
-      return `//js(${v.toString()})`;
-    if (v instanceof Function) {
-      const args = [];
-      for (const i of Array(v.length).keys())
-        args.push(String.fromCharCode(i + 97));
-      return `//fn(${args.join(", ")}) { ... }`;
-    }
-    if (this.#references.size === this.#references.add(v).size) {
-      return "//js(circular reference)";
-    }
-    let printed;
-    if (Array.isArray(v)) {
-      printed = `#(${v.map((v2) => this.inspect(v2)).join(", ")})`;
-    } else if (isList(v)) {
-      printed = this.#list(v);
-    } else if (v instanceof CustomType) {
-      printed = this.#customType(v);
-    } else if (v instanceof Dict) {
-      printed = this.#dict(v);
-    } else if (v instanceof Set) {
-      return `//js(Set(${[...v].map((v2) => this.inspect(v2)).join(", ")}))`;
-    } else {
-      printed = this.#object(v);
-    }
-    this.#references.delete(v);
-    return printed;
-  }
-  #object(v) {
-    const name = Object.getPrototypeOf(v)?.constructor?.name || "Object";
-    const props = [];
-    for (const k of Object.keys(v)) {
-      props.push(`${this.inspect(k)}: ${this.inspect(v[k])}`);
-    }
-    const body = props.length ? " " + props.join(", ") + " " : "";
-    const head = name === "Object" ? "" : name + " ";
-    return `//js(${head}{${body}})`;
-  }
-  #dict(map4) {
-    let body = "dict.from_list([";
-    let first2 = true;
-    body = fold(map4, body, (body2, key, value) => {
-      if (!first2)
-        body2 = body2 + ", ";
-      first2 = false;
-      return body2 + "#(" + this.inspect(key) + ", " + this.inspect(value) + ")";
-    });
-    return body + "])";
-  }
-  #customType(record) {
-    const props = Object.keys(record).map((label) => {
-      const value = this.inspect(record[label]);
-      return isNaN(parseInt(label)) ? `${label}: ${value}` : value;
-    }).join(", ");
-    return props ? `${record.constructor.name}(${props})` : record.constructor.name;
-  }
-  #list(list) {
-    if (List$isEmpty(list)) {
-      return "[]";
-    }
-    let char_out = 'charlist.from_string("';
-    let list_out = "[";
-    let current = list;
-    while (List$isNonEmpty(current)) {
-      let element = current.head;
-      current = current.tail;
-      if (list_out !== "[") {
-        list_out += ", ";
-      }
-      list_out += this.inspect(element);
-      if (char_out) {
-        if (Number.isInteger(element) && element >= 32 && element <= 126) {
-          char_out += String.fromCharCode(element);
-        } else {
-          char_out = null;
-        }
-      }
-    }
-    if (char_out) {
-      return char_out + '")';
-    } else {
-      return list_out + "]";
-    }
-  }
-  #string(str) {
-    let new_str = '"';
-    for (let i = 0;i < str.length; i++) {
-      const char = str[i];
-      switch (char) {
-        case `
-`:
-          new_str += "\\n";
-          break;
-        case "\r":
-          new_str += "\\r";
-          break;
-        case "\t":
-          new_str += "\\t";
-          break;
-        case "\f":
-          new_str += "\\f";
-          break;
-        case "\\":
-          new_str += "\\\\";
-          break;
-        case '"':
-          new_str += "\\\"";
-          break;
-        default:
-          if (char < " " || char > "~" && char < " ") {
-            new_str += "\\u{" + char.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0") + "}";
-          } else {
-            new_str += char;
-          }
-      }
-    }
-    new_str += '"';
-    return new_str;
-  }
-  #utfCodepoint(codepoint2) {
-    return `//utfcodepoint(${String.fromCodePoint(codepoint2.value)})`;
-  }
-  #bit_array(bits2) {
-    if (bits2.bitSize === 0) {
-      return "<<>>";
-    }
-    let acc = "<<";
-    for (let i = 0;i < bits2.byteSize - 1; i++) {
-      acc += bits2.byteAt(i).toString();
-      acc += ", ";
-    }
-    if (bits2.byteSize * 8 === bits2.bitSize) {
-      acc += bits2.byteAt(bits2.byteSize - 1).toString();
-    } else {
-      const trailingBitsCount = bits2.bitSize % 8;
-      acc += bits2.byteAt(bits2.byteSize - 1) >> 8 - trailingBitsCount;
-      acc += `:size(${trailingBitsCount})`;
-    }
-    acc += ">>";
-    return acc;
-  }
-}
-function key_to_string(key) {
-  if (typeof key === "string")
-    return key;
-  if (Number.isInteger(key))
-    return "" + key;
-  if (typeof key === "number")
-    return float_to_string(key);
-  return "<" + classify_dynamic(key) + ">";
-}
-function lookup_field(data, key) {
-  if (data instanceof Dict) {
-    const result = get(data, key);
-    return Result$isOk(result) ? Lookup$Found(Result$Ok$0(result)) : Lookup$Missing();
-  }
-  if (data instanceof WeakMap || data instanceof Map) {
-    return data.has(key) ? Lookup$Found(data.get(key)) : Lookup$Missing();
-  }
-  const key_is_int = Number.isInteger(key);
-  if (key_is_int && key >= 0 && key < 8 && isList(data)) {
-    for (let i = 0;List$isNonEmpty(data); i++, data = List$NonEmpty$rest(data)) {
-      if (i === key)
-        return Lookup$Found(List$NonEmpty$first(data));
-    }
-    return Lookup$InvalidIndex();
-  }
-  if (data !== null && typeof data === "object") {
-    return key in data ? Lookup$Found(data[key]) : Lookup$Missing();
-  }
-  return key_is_int ? Lookup$InvalidIndex() : Lookup$InvalidKey();
-}
-function is_string(data) {
-  return typeof data === "string";
-}
-function arrayToList(array) {
-  let list = List$Empty();
-  let i = array.length;
-  while (i--) {
-    list = List$NonEmpty(array[i], list);
-  }
-  return list;
-}
-function isList(data) {
-  return List$isEmpty(data) || List$isNonEmpty(data);
-}
-function isResult(data) {
-  return Result$isOk(data) || Result$isError(data);
 }
 // build/dev/javascript/gleam_erlang/gleam/erlang/process.mjs
 class Normal extends CustomType {
@@ -2056,10 +2271,33 @@ class Kill extends CustomType {
 var KillFlag$Kill$const = new Kill;
 
 // build/dev/javascript/gleam_stdlib/gleam/result.mjs
+function is_ok(result) {
+  if (result instanceof Ok) {
+    return true;
+  } else {
+    return false;
+  }
+}
 function map4(result, fun) {
   if (result instanceof Ok) {
     let x = result[0];
     return new Ok(fun(x));
+  } else {
+    return result;
+  }
+}
+function map_error(result, fun) {
+  if (result instanceof Ok) {
+    return result;
+  } else {
+    let error = result[0];
+    return new Error(fun(error));
+  }
+}
+function flatten2(result) {
+  if (result instanceof Ok) {
+    let x = result[0];
+    return x;
   } else {
     return result;
   }
@@ -2084,6 +2322,13 @@ function all(results) {
   return try_map(results, (result) => {
     return result;
   });
+}
+function replace_error(result, error) {
+  if (result instanceof Ok) {
+    return result;
+  } else {
+    return new Error(error);
+  }
 }
 // build/dev/javascript/gleam_otp/gleam/otp/system.mjs
 class Running extends CustomType {
@@ -2134,19 +2379,164 @@ function identity3(x) {
   return x;
 }
 // build/dev/javascript/gleam_json/gleam_json_ffi.mjs
+function json_to_string(json) {
+  return JSON.stringify(json);
+}
+function object(entries) {
+  return Object.fromEntries(entries);
+}
 function identity4(x) {
   return x;
+}
+function array(list2) {
+  const array2 = [];
+  while (List$isNonEmpty(list2)) {
+    array2.push(List$NonEmpty$first(list2));
+    list2 = List$NonEmpty$rest(list2);
+  }
+  return array2;
+}
+function decode(string2) {
+  try {
+    const result = JSON.parse(string2);
+    return Result$Ok(result);
+  } catch (err) {
+    return Result$Error(getJsonDecodeError(err, string2));
+  }
+}
+function getJsonDecodeError(stdErr, json) {
+  if (isUnexpectedEndOfInput(stdErr))
+    return DecodeError$UnexpectedEndOfInput();
+  return toUnexpectedByteError(stdErr, json);
+}
+function isUnexpectedEndOfInput(err) {
+  const unexpectedEndOfInputRegex = /((unexpected (end|eof))|(end of data)|(unterminated string)|(json( parse error|\.parse)\: expected '(\:|\}|\])'))/i;
+  return unexpectedEndOfInputRegex.test(err.message);
+}
+function toUnexpectedByteError(err, json) {
+  let converters = [
+    v8UnexpectedByteError,
+    oldV8UnexpectedByteError,
+    jsCoreUnexpectedByteError,
+    spidermonkeyUnexpectedByteError
+  ];
+  for (let converter of converters) {
+    let result = converter(err, json);
+    if (result)
+      return result;
+  }
+  return DecodeError$UnexpectedByte("");
+}
+function v8UnexpectedByteError(err) {
+  const regex = /unexpected token '(.)', ".+" is not valid JSON/i;
+  const match = regex.exec(err.message);
+  if (!match)
+    return null;
+  const byte = toHex(match[1]);
+  return DecodeError$UnexpectedByte(byte);
+}
+function oldV8UnexpectedByteError(err) {
+  const regex = /unexpected token (.) in JSON at position (\d+)/i;
+  const match = regex.exec(err.message);
+  if (!match)
+    return null;
+  const byte = toHex(match[1]);
+  return DecodeError$UnexpectedByte(byte);
+}
+function spidermonkeyUnexpectedByteError(err, json) {
+  const regex = /(unexpected character|expected .*) at line (\d+) column (\d+)/i;
+  const match = regex.exec(err.message);
+  if (!match)
+    return null;
+  const line = Number(match[2]);
+  const column = Number(match[3]);
+  const position = getPositionFromMultiline(line, column, json);
+  const byte = toHex(json[position]);
+  return DecodeError$UnexpectedByte(byte);
+}
+function jsCoreUnexpectedByteError(err) {
+  const regex = /unexpected (identifier|token) "(.)"/i;
+  const match = regex.exec(err.message);
+  if (!match)
+    return null;
+  const byte = toHex(match[2]);
+  return DecodeError$UnexpectedByte(byte);
+}
+function toHex(char) {
+  return "0x" + char.charCodeAt(0).toString(16).toUpperCase();
+}
+function getPositionFromMultiline(line, column, string2) {
+  if (line === 1)
+    return column - 1;
+  let currentLn = 1;
+  let position = 0;
+  string2.split("").find((char, idx) => {
+    if (char === `
+`)
+      currentLn += 1;
+    if (currentLn === line) {
+      position = idx + column;
+      return true;
+    }
+    return false;
+  });
+  return position;
 }
 
 // build/dev/javascript/gleam_json/gleam/json.mjs
 class UnexpectedEndOfInput extends CustomType {
 }
 var DecodeError$UnexpectedEndOfInput$const = new UnexpectedEndOfInput;
+var DecodeError$UnexpectedEndOfInput = () => DecodeError$UnexpectedEndOfInput$const;
+class UnexpectedByte extends CustomType {
+  constructor($0) {
+    super();
+    this[0] = $0;
+  }
+}
+var DecodeError$UnexpectedByte = ($0) => new UnexpectedByte($0);
+class UnableToDecode extends CustomType {
+  constructor($0) {
+    super();
+    this[0] = $0;
+  }
+}
+function do_parse(json, decoder) {
+  return try$(decode(json), (dynamic_value) => {
+    let _pipe = run(dynamic_value, decoder);
+    return map_error(_pipe, (var0) => {
+      return new UnableToDecode(var0);
+    });
+  });
+}
+function parse(json, decoder) {
+  return do_parse(json, decoder);
+}
+function to_string2(json) {
+  return json_to_string(json);
+}
 function string2(input) {
   return identity4(input);
 }
-function bool(input) {
+function bool2(input) {
   return identity4(input);
+}
+function int2(input) {
+  return identity4(input);
+}
+function float2(input) {
+  return identity4(input);
+}
+function object2(entries) {
+  return object(entries);
+}
+function preprocessed_array(from) {
+  return array(from);
+}
+function array2(entries, inner_type) {
+  let _pipe = entries;
+  let _pipe$1 = map2(_pipe, inner_type);
+  return preprocessed_array(_pipe$1);
 }
 // build/dev/javascript/houdini/houdini.ffi.mjs
 function escape(string3) {
@@ -2366,7 +2756,7 @@ function boolean_attribute(name, value) {
   if (value) {
     return attribute2(name, "");
   } else {
-    return property2(name, bool(false));
+    return property2(name, bool2(false));
   }
 }
 function class$(name) {
@@ -2386,6 +2776,15 @@ function style(property3, value) {
   } else {
     return attribute2("style", property3 + ":" + value + ";");
   }
+}
+function href(url) {
+  return attribute2("href", url);
+}
+function width(value) {
+  return attribute2("width", to_string(value));
+}
+function height(value) {
+  return attribute2("height", to_string(value));
 }
 function disabled(is_disabled) {
   return boolean_attribute("disabled", is_disabled);
@@ -2424,28 +2823,6 @@ function from(effect) {
   };
   return new Effect(singleton_list(task), empty.before_paint, empty.after_paint);
 }
-function do_comap_select(_, _1, _2) {
-  return;
-}
-function do_comap_actions(actions, f) {
-  return new Actions((message) => {
-    return actions.dispatch(f(message));
-  }, actions.emit, (selector) => {
-    return do_comap_select(actions, selector, f);
-  }, actions.root, actions.provide, (name, decoder) => {
-    return actions.subscribe(name, map3(decoder, f));
-  }, actions.unsubscribe);
-}
-function do_map(effects, f) {
-  return map2(effects, (effect) => {
-    return (actions) => {
-      return effect(do_comap_actions(actions, f));
-    };
-  });
-}
-function map5(effect, f) {
-  return new Effect(do_map(effect.synchronous, f), do_map(effect.before_paint, f), do_map(effect.after_paint, f));
-}
 function perform(effect, dispatch, emit, select, root, provide, subscribe, unsubscribe) {
   let actions = new Actions(dispatch, emit, select, root, provide, subscribe, unsubscribe);
   return each(effect.synchronous, (run2) => {
@@ -2457,23 +2834,23 @@ function perform(effect, dispatch, emit, select, root, provide, subscribe, unsub
 function empty2() {
   return null;
 }
-function get2(map6, key) {
-  return map6?.get(key);
+function get2(map5, key) {
+  return map5?.get(key);
 }
-function get_or_compute(map6, key, compute) {
-  return map6?.get(key) ?? compute();
+function get_or_compute(map5, key, compute) {
+  return map5?.get(key) ?? compute();
 }
-function has_key(map6, key) {
-  return map6 && map6.has(key);
+function has_key(map5, key) {
+  return map5 && map5.has(key);
 }
-function insert2(map6, key, value) {
-  map6 ??= new Map;
-  map6.set(key, value);
-  return map6;
+function insert2(map5, key, value) {
+  map5 ??= new Map;
+  map5.set(key, value);
+  return map5;
 }
-function remove(map6, key) {
-  map6?.delete(key);
-  return map6;
+function remove(map5, key) {
+  map5?.delete(key);
+  return map5;
 }
 
 // build/dev/javascript/lustre/lustre/internals/ref.ffi.mjs
@@ -2629,7 +3006,7 @@ function text(key, content) {
 function unsafe_inner_html(key, namespace, tag, attributes, inner_html) {
   return new UnsafeInnerHtml(unsafe_inner_html_kind, key, namespace, tag, prepare(attributes), inner_html);
 }
-function map6(element2, mapper) {
+function map5(element2, mapper) {
   if (element2 instanceof Map2) {
     let child_mapper = element2.mapper;
     return new Map2(map_kind, element2.key, (handler) => {
@@ -2706,8 +3083,8 @@ function memo2(dependencies, view) {
 function ref(value) {
   return identity3(value);
 }
-function map7(element3, f) {
-  return map6(element3, f);
+function map6(element3, f) {
+  return map5(element3, f);
 }
 
 // build/dev/javascript/lustre/lustre/element/html.mjs
@@ -2729,6 +3106,9 @@ function div(attrs, children) {
 function p(attrs, children) {
   return element2("p", attrs, children);
 }
+function a(attrs, children) {
+  return element2("a", attrs, children);
+}
 function span(attrs, children) {
   return element2("span", attrs, children);
 }
@@ -2740,6 +3120,29 @@ function button(attrs, children) {
 }
 function textarea(attrs, content) {
   return element2("textarea", prepend(property2("value", string2(content)), attrs), prepend(text2(content), List$Empty$const));
+}
+
+// build/dev/javascript/gleam_stdlib/gleam/set.mjs
+class Set2 extends CustomType {
+  constructor(dict) {
+    super();
+    this.dict = dict;
+  }
+}
+var token = undefined;
+function new$2() {
+  return new Set2(make());
+}
+function insert3(set, member) {
+  return new Set2(insert(set.dict, member, token));
+}
+function contains2(set, member) {
+  let _pipe = set.dict;
+  let _pipe$1 = get(_pipe, member);
+  return is_ok(_pipe$1);
+}
+function to_list2(set) {
+  return keys(set.dict);
 }
 
 // build/dev/javascript/lustre/lustre/vdom/patch.mjs
@@ -2813,7 +3216,7 @@ var move_kind = 3;
 var remove_kind = 4;
 var replace_kind = 5;
 var insert_kind = 6;
-function new$3(index2, removed, changes, children) {
+function new$4(index2, removed, changes, children) {
   return new Patch(index2, empty_list, removed, changes, children);
 }
 function replace_text(content) {
@@ -2834,7 +3237,7 @@ function remove2(index2) {
 function replace2(index2, with$) {
   return new Replace(replace_kind, index2, with$);
 }
-function insert3(children, before) {
+function insert4(children, before) {
   return new Insert(insert_kind, children, before);
 }
 function add_parent(child, index2) {
@@ -3041,7 +3444,7 @@ function do_to_string(loop$full, loop$path, loop$acc) {
     }
   }
 }
-function to_string3(path) {
+function to_string4(path) {
   return do_to_string(true, path, empty_list);
 }
 function do_matches(loop$path, loop$candidates) {
@@ -3067,7 +3470,7 @@ function matches(path, candidates) {
   if (candidates instanceof Empty) {
     return false;
   } else {
-    return do_matches(to_string3(path), candidates);
+    return do_matches(to_string4(path), candidates);
   }
 }
 function split_subtree_path(path) {
@@ -3149,7 +3552,7 @@ function compose_mapper(mapper, child_mapper) {
 function new_events() {
   return new Events(empty2(), empty2());
 }
-function new$4() {
+function new$5() {
   return new Cache(new_events(), empty2(), empty2(), empty_list, empty_list);
 }
 function do_add_event(handlers, path, name, handler) {
@@ -3283,7 +3686,7 @@ function add_child(cache, events, parent, index2, child2) {
   return add_children(cache, events, parent, index2, children);
 }
 function from_node(root2) {
-  let cache = new$4();
+  let cache = new$5();
   let $ = add_child(cache, cache.events, root, 0, root2);
   let cache$1 = $[0];
   let events$1 = $[1];
@@ -3301,16 +3704,16 @@ function update_events(cache, events2) {
 function memos(cache) {
   return cache.vdoms;
 }
-function get_old_memo(cache, old, new$5) {
-  return get_or_compute(cache.old_vdoms, old, new$5);
+function get_old_memo(cache, old, new$6) {
+  return get_or_compute(cache.old_vdoms, old, new$6);
 }
-function keep_memo(cache, old, new$5) {
-  let node = get_or_compute(cache.old_vdoms, old, new$5);
-  let vdoms = insert2(cache.vdoms, new$5, node);
+function keep_memo(cache, old, new$6) {
+  let node = get_or_compute(cache.old_vdoms, old, new$6);
+  let vdoms = insert2(cache.vdoms, new$6, node);
   return new Cache(cache.events, vdoms, cache.old_vdoms, cache.dispatched_paths, cache.next_dispatched_paths);
 }
-function add_memo(cache, new$5, node) {
-  let vdoms = insert2(cache.vdoms, new$5, node);
+function add_memo(cache, new$6, node) {
+  let vdoms = insert2(cache.vdoms, new$6, node);
   return new Cache(cache.events, vdoms, cache.old_vdoms, cache.dispatched_paths, cache.next_dispatched_paths);
 }
 function get_subtree(events2, path, old_mapper) {
@@ -3627,43 +4030,43 @@ class Config2 extends CustomType {
 var default_config = /* @__PURE__ */ new Config2(true, true, false, empty_list, empty_list, empty_list, false, Option$None$const, Option$None$const, Option$None$const, Option$None$const, Option$None$const, Option$None$const, Option$None$const);
 
 // build/dev/javascript/lustre/lustre/internals/equals.ffi.mjs
-var isEqual2 = (a, b) => {
-  if (a === b) {
+var isEqual2 = (a2, b) => {
+  if (a2 === b) {
     return true;
   }
-  if (a == null || b == null) {
+  if (a2 == null || b == null) {
     return false;
   }
-  const type = typeof a;
+  const type = typeof a2;
   if (type !== typeof b) {
     return false;
   }
   if (type !== "object") {
     return false;
   }
-  const ctor = a.constructor;
+  const ctor = a2.constructor;
   if (ctor !== b.constructor) {
     return false;
   }
-  if (Array.isArray(a)) {
-    return areArraysEqual(a, b);
+  if (Array.isArray(a2)) {
+    return areArraysEqual(a2, b);
   }
-  return areObjectsEqual(a, b);
+  return areObjectsEqual(a2, b);
 };
-var areArraysEqual = (a, b) => {
-  let index2 = a.length;
+var areArraysEqual = (a2, b) => {
+  let index2 = a2.length;
   if (index2 !== b.length) {
     return false;
   }
   while (index2--) {
-    if (!isEqual2(a[index2], b[index2])) {
+    if (!isEqual2(a2[index2], b[index2])) {
       return false;
     }
   }
   return true;
 };
-var areObjectsEqual = (a, b) => {
-  const properties = Object.keys(a);
+var areObjectsEqual = (a2, b) => {
+  const properties = Object.keys(a2);
   let index2 = properties.length;
   if (Object.keys(b).length !== index2) {
     return false;
@@ -3673,7 +4076,7 @@ var areObjectsEqual = (a, b) => {
     if (!Object.hasOwn(b, property3)) {
       return false;
     }
-    if (!isEqual2(a[property3], b[property3])) {
+    if (!isEqual2(a2[property3], b[property3])) {
       return false;
     }
   }
@@ -3711,17 +4114,17 @@ function diff_attributes(loop$controlled, loop$path, loop$events, loop$old, loop
     let path = loop$path;
     let events2 = loop$events;
     let old = loop$old;
-    let new$5 = loop$new;
+    let new$6 = loop$new;
     let added = loop$added;
     let removed = loop$removed;
     if (old instanceof Empty) {
-      if (new$5 instanceof Empty) {
+      if (new$6 instanceof Empty) {
         return new AttributeChange(added, removed, events2);
       } else {
-        let $ = new$5.head;
+        let $ = new$6.head;
         if ($ instanceof Event2) {
           let next = $;
-          let new$1 = new$5.tail;
+          let new$1 = new$6.tail;
           let name = $.name;
           let handler = $.handler;
           let events$1 = add_event(events2, path, name, handler);
@@ -3735,7 +4138,7 @@ function diff_attributes(loop$controlled, loop$path, loop$events, loop$old, loop
           loop$removed = removed;
         } else {
           let next = $;
-          let new$1 = new$5.tail;
+          let new$1 = new$6.tail;
           let added$1 = prepend(next, added);
           loop$controlled = controlled;
           loop$path = path;
@@ -3746,7 +4149,7 @@ function diff_attributes(loop$controlled, loop$path, loop$events, loop$old, loop
           loop$removed = removed;
         }
       }
-    } else if (new$5 instanceof Empty) {
+    } else if (new$6 instanceof Empty) {
       let $ = old.head;
       if ($ instanceof Event2) {
         let prev = $;
@@ -3758,7 +4161,7 @@ function diff_attributes(loop$controlled, loop$path, loop$events, loop$old, loop
         loop$path = path;
         loop$events = events$1;
         loop$old = old$1;
-        loop$new = new$5;
+        loop$new = new$6;
         loop$added = added;
         loop$removed = removed$1;
       } else {
@@ -3769,15 +4172,15 @@ function diff_attributes(loop$controlled, loop$path, loop$events, loop$old, loop
         loop$path = path;
         loop$events = events2;
         loop$old = old$1;
-        loop$new = new$5;
+        loop$new = new$6;
         loop$added = added;
         loop$removed = removed$1;
       }
     } else {
       let prev = old.head;
       let remaining_old = old.tail;
-      let next = new$5.head;
-      let remaining_new = new$5.tail;
+      let next = new$6.head;
+      let remaining_new = new$6.tail;
       let $ = compare3(prev, next);
       if ($ instanceof Lt) {
         if (prev instanceof Event2) {
@@ -3786,7 +4189,7 @@ function diff_attributes(loop$controlled, loop$path, loop$events, loop$old, loop
           loop$path = path;
           loop$events = remove_event(events2, path, name);
           loop$old = remaining_old;
-          loop$new = new$5;
+          loop$new = new$6;
           loop$added = added;
           loop$removed = prepend(prev, removed);
         } else {
@@ -3794,7 +4197,7 @@ function diff_attributes(loop$controlled, loop$path, loop$events, loop$old, loop
           loop$path = path;
           loop$events = events2;
           loop$old = remaining_old;
-          loop$new = new$5;
+          loop$new = new$6;
           loop$added = added;
           loop$removed = prepend(prev, removed);
         }
@@ -3962,7 +4365,7 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
   while (true) {
     let old = loop$old;
     let old_keyed = loop$old_keyed;
-    let new$5 = loop$new;
+    let new$6 = loop$new;
     let new_keyed = loop$new_keyed;
     let moved = loop$moved;
     let moved_offset = loop$moved_offset;
@@ -3975,33 +4378,33 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
     let cache = loop$cache;
     let events2 = loop$events;
     if (old instanceof Empty) {
-      if (new$5 instanceof Empty) {
+      if (new$6 instanceof Empty) {
         let _block;
         let $ = is_browser();
         if (changes instanceof Empty) {
           if (children instanceof Empty) {
-            _block = new$3(patch_index, removed, changes, children);
+            _block = new$4(patch_index, removed, changes, children);
           } else if (!$ && children.tail instanceof Empty && removed === 0) {
             let child2 = children.head;
             _block = add_parent(child2, patch_index);
           } else {
-            _block = new$3(patch_index, removed, changes, children);
+            _block = new$4(patch_index, removed, changes, children);
           }
         } else {
-          _block = new$3(patch_index, removed, changes, children);
+          _block = new$4(patch_index, removed, changes, children);
         }
         let patch = _block;
         return new PartialDiff(patch, cache, events2);
       } else {
-        let $ = add_children(cache, events2, path, node_index, new$5);
+        let $ = add_children(cache, events2, path, node_index, new$6);
         let cache$1 = $[0];
         let events$1 = $[1];
-        let insert4 = insert3(new$5, node_index - moved_offset);
-        let changes$1 = prepend(insert4, changes);
-        let patch = new$3(patch_index, removed, changes$1, children);
+        let insert5 = insert4(new$6, node_index - moved_offset);
+        let changes$1 = prepend(insert5, changes);
+        let patch = new$4(patch_index, removed, changes$1, children);
         return new PartialDiff(patch, cache$1, events$1);
       }
-    } else if (new$5 instanceof Empty) {
+    } else if (new$6 instanceof Empty) {
       let prev = old.head;
       let old$1 = old.tail;
       let $ = prev.key === "" || !has_key(moved, prev.key);
@@ -4009,7 +4412,7 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
         let events$1 = remove_child(cache, events2, path, node_index, prev);
         loop$old = old$1;
         loop$old_keyed = old_keyed;
-        loop$new = new$5;
+        loop$new = new$6;
         loop$new_keyed = new_keyed;
         loop$moved = moved;
         loop$moved_offset = moved_offset;
@@ -4024,7 +4427,7 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
       } else {
         loop$old = old$1;
         loop$old_keyed = old_keyed;
-        loop$new = new$5;
+        loop$new = new$6;
         loop$new_keyed = new_keyed;
         loop$moved = moved;
         loop$moved_offset = moved_offset;
@@ -4039,10 +4442,10 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
       }
     } else {
       let prev = old.head;
-      let next = new$5.head;
+      let next = new$6.head;
       if (prev.key !== next.key) {
         let old_remaining = old.tail;
-        let new_remaining = new$5.tail;
+        let new_remaining = new$6.tail;
         let next_did_exist = has_key(old_keyed, next.key);
         let prev_does_exist = has_key(new_keyed, prev.key);
         if (prev_does_exist) {
@@ -4051,7 +4454,7 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
             if ($) {
               loop$old = old_remaining;
               loop$old_keyed = old_keyed;
-              loop$new = new$5;
+              loop$new = new$6;
               loop$new_keyed = new_keyed;
               loop$moved = moved;
               loop$moved_offset = moved_offset - 1;
@@ -4070,7 +4473,7 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
               let moved$1 = insert2(moved, next.key, undefined);
               loop$old = prepend(match, old);
               loop$old_keyed = old_keyed;
-              loop$new = new$5;
+              loop$new = new$6;
               loop$new_keyed = new_keyed;
               loop$moved = moved$1;
               loop$moved_offset = moved_offset + 1;
@@ -4088,8 +4491,8 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
             let $ = add_child(cache, events2, path, node_index, next);
             let cache$1 = $[0];
             let events$1 = $[1];
-            let insert4 = insert3(singleton_list(next), before);
-            let changes$1 = prepend(insert4, changes);
+            let insert5 = insert4(singleton_list(next), before);
+            let changes$1 = prepend(insert5, changes);
             loop$old = old;
             loop$old_keyed = old_keyed;
             loop$new = new_remaining;
@@ -4111,7 +4514,7 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
           let events$1 = remove_child(cache, events2, path, node_index, prev);
           loop$old = old_remaining;
           loop$old_keyed = old_keyed;
-          loop$new = new$5;
+          loop$new = new$6;
           loop$new_keyed = new_keyed;
           loop$moved = moved;
           loop$moved_offset = moved_offset - 1;
@@ -4146,12 +4549,12 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
       } else {
         let $ = old.head;
         if ($ instanceof Fragment) {
-          let $1 = new$5.head;
+          let $1 = new$6.head;
           if ($1 instanceof Fragment) {
             let prev$1 = $;
             let old$1 = old.tail;
             let next$1 = $1;
-            let new$1 = new$5.tail;
+            let new$1 = new$6.tail;
             let $2 = do_diff(prev$1.children, prev$1.keyed_children, next$1.children, next$1.keyed_children, empty2(), 0, 0, 0, node_index, empty_list, empty_list, add2(path, node_index, next$1.key), cache, events2);
             let patch = $2.patch;
             let cache$1 = $2.cache;
@@ -4181,7 +4584,7 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
             let prev$1 = $;
             let old_remaining$1 = old.tail;
             let next$1 = $1;
-            let new_remaining$1 = new$5.tail;
+            let new_remaining$1 = new$6.tail;
             let change = replace2(node_index - moved_offset, next$1);
             let $2 = replace_child(cache, events2, path, node_index, prev$1, next$1);
             let cache$1 = $2[0];
@@ -4202,13 +4605,13 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
             loop$events = events$1;
           }
         } else if ($ instanceof Element) {
-          let $1 = new$5.head;
+          let $1 = new$6.head;
           if ($1 instanceof Element) {
             let prev$1 = $;
             let next$1 = $1;
             if (prev$1.namespace === next$1.namespace && prev$1.tag === next$1.tag) {
               let old$1 = old.tail;
-              let new$1 = new$5.tail;
+              let new$1 = new$6.tail;
               let child_path = add2(path, node_index, next$1.key);
               let controlled = is_controlled(cache, next$1.namespace, next$1.tag, child_path);
               let $2 = diff_attributes(controlled, child_path, events2, prev$1.attributes, next$1.attributes, empty_list, empty_list);
@@ -4251,7 +4654,7 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
               let prev$2 = $;
               let old_remaining$1 = old.tail;
               let next$2 = $1;
-              let new_remaining$1 = new$5.tail;
+              let new_remaining$1 = new$6.tail;
               let change = replace2(node_index - moved_offset, next$2);
               let $4 = replace_child(cache, events2, path, node_index, prev$2, next$2);
               let cache$2 = $4[0];
@@ -4275,7 +4678,7 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
             let prev$1 = $;
             let old_remaining$1 = old.tail;
             let next$1 = $1;
-            let new_remaining$1 = new$5.tail;
+            let new_remaining$1 = new$6.tail;
             let change = replace2(node_index - moved_offset, next$1);
             let $2 = replace_child(cache, events2, path, node_index, prev$1, next$1);
             let cache$1 = $2[0];
@@ -4296,13 +4699,13 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
             loop$events = events$1;
           }
         } else if ($ instanceof Text) {
-          let $1 = new$5.head;
+          let $1 = new$6.head;
           if ($1 instanceof Text) {
             let prev$1 = $;
             let next$1 = $1;
             if (prev$1.content === next$1.content) {
               let old$1 = old.tail;
-              let new$1 = new$5.tail;
+              let new$1 = new$6.tail;
               loop$old = old$1;
               loop$old_keyed = old_keyed;
               loop$new = new$1;
@@ -4320,8 +4723,8 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
             } else {
               let old$2 = old.tail;
               let next$2 = $1;
-              let new$22 = new$5.tail;
-              let child2 = new$3(node_index, 0, singleton_list(replace_text(next$2.content)), empty_list);
+              let new$22 = new$6.tail;
+              let child2 = new$4(node_index, 0, singleton_list(replace_text(next$2.content)), empty_list);
               loop$old = old$2;
               loop$old_keyed = old_keyed;
               loop$new = new$22;
@@ -4341,7 +4744,7 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
             let prev$1 = $;
             let old_remaining$1 = old.tail;
             let next$1 = $1;
-            let new_remaining$1 = new$5.tail;
+            let new_remaining$1 = new$6.tail;
             let change = replace2(node_index - moved_offset, next$1);
             let $2 = replace_child(cache, events2, path, node_index, prev$1, next$1);
             let cache$1 = $2[0];
@@ -4362,12 +4765,12 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
             loop$events = events$1;
           }
         } else if ($ instanceof UnsafeInnerHtml) {
-          let $1 = new$5.head;
+          let $1 = new$6.head;
           if ($1 instanceof UnsafeInnerHtml) {
             let prev$1 = $;
             let old$1 = old.tail;
             let next$1 = $1;
-            let new$1 = new$5.tail;
+            let new$1 = new$6.tail;
             let child_path = add2(path, node_index, next$1.key);
             let $2 = diff_attributes(false, child_path, events2, prev$1.attributes, next$1.attributes, empty_list, empty_list);
             let added_attrs = $2.added;
@@ -4392,7 +4795,7 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
             if (child_changes$1 instanceof Empty) {
               _block$2 = children;
             } else {
-              _block$2 = prepend(new$3(node_index, 0, child_changes$1, empty_list), children);
+              _block$2 = prepend(new$4(node_index, 0, child_changes$1, empty_list), children);
             }
             let children$1 = _block$2;
             loop$old = old$1;
@@ -4413,7 +4816,7 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
             let prev$1 = $;
             let old_remaining$1 = old.tail;
             let next$1 = $1;
-            let new_remaining$1 = new$5.tail;
+            let new_remaining$1 = new$6.tail;
             let change = replace2(node_index - moved_offset, next$1);
             let $2 = replace_child(cache, events2, path, node_index, prev$1, next$1);
             let cache$1 = $2[0];
@@ -4434,12 +4837,12 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
             loop$events = events$1;
           }
         } else if ($ instanceof Map2) {
-          let $1 = new$5.head;
+          let $1 = new$6.head;
           if ($1 instanceof Map2) {
             let prev$1 = $;
             let old$1 = old.tail;
             let next$1 = $1;
-            let new$1 = new$5.tail;
+            let new$1 = new$6.tail;
             let child_path = add2(path, node_index, next$1.key);
             let child_key = child(child_path);
             let $2 = do_diff(singleton_list(prev$1.child), empty2(), singleton_list(next$1.child), empty2(), empty2(), 0, 0, 0, node_index, empty_list, empty_list, subtree(child_path), cache, get_subtree(events2, child_key, prev$1.mapper));
@@ -4472,7 +4875,7 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
             let prev$1 = $;
             let old_remaining$1 = old.tail;
             let next$1 = $1;
-            let new_remaining$1 = new$5.tail;
+            let new_remaining$1 = new$6.tail;
             let change = replace2(node_index - moved_offset, next$1);
             let $2 = replace_child(cache, events2, path, node_index, prev$1, next$1);
             let cache$1 = $2[0];
@@ -4493,12 +4896,12 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
             loop$events = events$1;
           }
         } else {
-          let $1 = new$5.head;
+          let $1 = new$6.head;
           if ($1 instanceof Memo) {
             let prev$1 = $;
             let old$1 = old.tail;
             let next$1 = $1;
-            let new$1 = new$5.tail;
+            let new$1 = new$6.tail;
             let $2 = equal_lists(prev$1.dependencies, next$1.dependencies);
             if ($2) {
               let cache$1 = keep_memo(cache, prev$1.view, next$1.view);
@@ -4539,7 +4942,7 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
             let prev$1 = $;
             let old_remaining$1 = old.tail;
             let next$1 = $1;
-            let new_remaining$1 = new$5.tail;
+            let new_remaining$1 = new$6.tail;
             let change = replace2(node_index - moved_offset, next$1);
             let $2 = replace_child(cache, events2, path, node_index, prev$1, next$1);
             let cache$1 = $2[0];
@@ -4564,9 +4967,9 @@ function do_diff(loop$old, loop$old_keyed, loop$new, loop$new_keyed, loop$moved,
     }
   }
 }
-function diff(cache, old, new$5) {
+function diff(cache, old, new$6) {
   let cache$1 = tick(cache);
-  let $ = do_diff(singleton_list(old), empty2(), singleton_list(new$5), empty2(), empty2(), 0, 0, 0, 0, empty_list, empty_list, root, cache$1, events(cache$1));
+  let $ = do_diff(singleton_list(old), empty2(), singleton_list(new$6), empty2(), empty2(), 0, 0, 0, 0, empty_list, empty_list, root, cache$1, events(cache$1));
   let patch = $.patch;
   let cache$2 = $.cache;
   let events2 = $.events;
@@ -4585,13 +4988,13 @@ var iterate = (list3, callback) => {
     }
   }
 };
-var append4 = (a, b) => {
-  if (!List$NonEmpty$rest(a)) {
+var append4 = (a2, b) => {
+  if (!List$NonEmpty$rest(a2)) {
     return b;
   } else if (!List$NonEmpty$rest(b)) {
-    return a;
+    return a2;
   } else {
-    return append(a, b);
+    return append2(a2, b);
   }
 };
 
@@ -4942,20 +5345,20 @@ class Reconciler {
       }
     }
   }
-  #updateDebounceThrottle(map8, name, delay) {
-    const debounceOrThrottle = map8.get(name);
+  #updateDebounceThrottle(map7, name, delay) {
+    const debounceOrThrottle = map7.get(name);
     if (delay > 0) {
       if (debounceOrThrottle) {
         debounceOrThrottle.delay = delay;
       } else {
-        map8.set(name, { delay });
+        map7.set(name, { delay });
       }
     } else if (debounceOrThrottle) {
       const { timeout } = debounceOrThrottle;
       if (timeout) {
         clearTimeout(timeout);
       }
-      map8.delete(name);
+      map7.delete(name);
     }
   }
   #handleEvent(attribute3, event3) {
@@ -5193,7 +5596,7 @@ var virtualiseMap = (metaParent, domParent, node, index2) => {
   const child2 = virtualiseNextChild(meta2, domParent, node, 0);
   if (!child2)
     return null;
-  const vnode = map7(child2.vnode, (x) => x);
+  const vnode = map6(child2.vnode, (x) => x);
   return childResult(key, vnode, child2.next);
 };
 var virtualiseMemo = (meta2, domParent, node, index2) => {
@@ -5299,7 +5702,7 @@ class Runtime {
     };
     this.#reconciler = new Reconciler(this.root, decodeEvent, dispatch2, options);
     this.#vdom = virtualise(this.root);
-    this.#cache = new$4();
+    this.#cache = new$5();
     this.#handleEffects(effects);
     this.#render();
   }
@@ -5683,6 +6086,1306 @@ function start4(app, selector, arguments$) {
     return start(app, selector, arguments$);
   });
 }
+
+// build/dev/javascript/lustre/lustre/event.mjs
+function on(name, handler) {
+  return event(name, map3(handler, (message) => {
+    return new Handler(false, false, message);
+  }), empty_list, never, never, 0, 0);
+}
+function on_click(message) {
+  return on("click", success(message));
+}
+function on_input(message) {
+  return on("input", subfield(prepend("target", prepend("value", List$Empty$const)), string, (value) => {
+    return success(message(value));
+  }));
+}
+// build/dev/javascript/gleam_community_colour/gleam_community/colour.mjs
+var FILEPATH = "src/gleam_community/colour.gleam";
+
+class Rgba extends CustomType {
+  constructor(r, g, b, a2) {
+    super();
+    this.r = r;
+    this.g = g;
+    this.b = b;
+    this.a = a2;
+  }
+}
+
+class Hsla extends CustomType {
+  constructor(h, s, l, a2) {
+    super();
+    this.h = h;
+    this.s = s;
+    this.l = l;
+    this.a = a2;
+  }
+}
+var red = /* @__PURE__ */ new Rgba(0.8, 0, 0, 1);
+var dark_gray = /* @__PURE__ */ new Rgba(0.7294117647058823, 0.7411764705882353, 0.7137254901960784, 1);
+function hue_to_rgb(hue, m1, m2) {
+  let _block;
+  {
+    if (hue < 0) {
+      _block = hue + 1;
+    } else if (hue > 1) {
+      _block = hue - 1;
+    } else {
+      _block = hue;
+    }
+  }
+  let h = _block;
+  let h_t_6 = h * 6;
+  let h_t_2 = h * 2;
+  let h_t_3 = h * 3;
+  if (h_t_6 < 1) {
+    return m1 + (m2 - m1) * h * 6;
+  } else if (h_t_2 < 1) {
+    return m2;
+  } else if (h_t_3 < 2) {
+    return m1 + (m2 - m1) * (2 / 3 - h) * 6;
+  } else {
+    return m1;
+  }
+}
+function hsla_to_rgba(h, s, l, a2) {
+  let _block;
+  let $ = l <= 0.5;
+  if ($) {
+    _block = l * (s + 1);
+  } else {
+    _block = l + s - l * s;
+  }
+  let m2 = _block;
+  let m1 = l * 2 - m2;
+  let r = hue_to_rgb(h + 1 / 3, m1, m2);
+  let g = hue_to_rgb(h, m1, m2);
+  let b = hue_to_rgb(h - 1 / 3, m1, m2);
+  return [r, g, b, a2];
+}
+function to_rgba(colour) {
+  if (colour instanceof Rgba) {
+    let r = colour.r;
+    let g = colour.g;
+    let b = colour.b;
+    let a2 = colour.a;
+    return [r, g, b, a2];
+  } else {
+    let h = colour.h;
+    let s = colour.s;
+    let l = colour.l;
+    let a2 = colour.a;
+    return hsla_to_rgba(h, s, l, a2);
+  }
+}
+function to_css_rgba_string(colour) {
+  let $ = to_rgba(colour);
+  let r = $[0];
+  let g = $[1];
+  let b = $[2];
+  let a2 = $[3];
+  let percent = (x) => {
+    let _block;
+    let _pipe = x;
+    let _pipe$1 = multiply(_pipe, 1e4);
+    let _pipe$2 = round(_pipe$1);
+    let _pipe$3 = identity(_pipe$2);
+    _block = divide(_pipe$3, 100);
+    let $1 = _block;
+    let p2;
+    if ($1 instanceof Ok) {
+      p2 = $1[0];
+    } else {
+      throw makeError("let_assert", FILEPATH, "gleam_community/colour", 576, "to_css_rgba_string", "Pattern match failed, no pattern matched the value.", {
+        value: $1,
+        start: 15706,
+        end: 15842,
+        pattern_start: 15717,
+        pattern_end: 15722
+      });
+    }
+    return p2;
+  };
+  let round_to = (x) => {
+    let _block;
+    let _pipe = x;
+    let _pipe$1 = multiply(_pipe, 1000);
+    let _pipe$2 = round(_pipe$1);
+    let _pipe$3 = identity(_pipe$2);
+    _block = divide(_pipe$3, 1000);
+    let $1 = _block;
+    let r$1;
+    if ($1 instanceof Ok) {
+      r$1 = $1[0];
+    } else {
+      throw makeError("let_assert", FILEPATH, "gleam_community/colour", 588, "to_css_rgba_string", "Pattern match failed, no pattern matched the value.", {
+        value: $1,
+        start: 15964,
+        end: 16099,
+        pattern_start: 15975,
+        pattern_end: 15980
+      });
+    }
+    return r$1;
+  };
+  return join(prepend("rgba(", prepend(float_to_string(percent(r)) + "%,", prepend(float_to_string(percent(g)) + "%,", prepend(float_to_string(percent(b)) + "%,", prepend(float_to_string(round_to(a2)), prepend(")", List$Empty$const)))))), "");
+}
+function encode_hsla(h, s, l, a2) {
+  return object2(prepend(["h", float2(h)], prepend(["s", float2(s)], prepend(["l", float2(l)], prepend(["a", float2(a2)], List$Empty$const)))));
+}
+function encode_rgba(r, g, b, a2) {
+  return object2(prepend(["r", float2(r)], prepend(["g", float2(g)], prepend(["b", float2(b)], prepend(["a", float2(a2)], List$Empty$const)))));
+}
+function encode(colour) {
+  if (colour instanceof Rgba) {
+    let r = colour.r;
+    let g = colour.g;
+    let b = colour.b;
+    let a2 = colour.a;
+    return encode_rgba(r, g, b, a2);
+  } else {
+    let h = colour.h;
+    let s = colour.s;
+    let l = colour.l;
+    let a2 = colour.a;
+    return encode_hsla(h, s, l, a2);
+  }
+}
+function hsla_decoder() {
+  return field("h", float, (h) => {
+    return field("s", float, (s) => {
+      return field("l", float, (l) => {
+        return field("a", float, (a2) => {
+          return success(new Hsla(h, s, l, a2));
+        });
+      });
+    });
+  });
+}
+function rgba_decoder() {
+  return field("r", float, (r) => {
+    return field("g", float, (g) => {
+      return field("b", float, (b) => {
+        return field("a", float, (a2) => {
+          return success(new Rgba(r, g, b, a2));
+        });
+      });
+    });
+  });
+}
+function decoder() {
+  return one_of(rgba_decoder(), prepend(hsla_decoder(), List$Empty$const));
+}
+// build/dev/javascript/gleam_javascript/gleam_javascript_ffi.mjs
+function toArray(list3) {
+  return list3.toArray();
+}
+// build/dev/javascript/paint/paint/internal/types.mjs
+class Blank extends CustomType {
+}
+var Picture$Blank$const = new Blank;
+class Path extends CustomType {
+  constructor($0) {
+    super();
+    this[0] = $0;
+  }
+}
+class Text2 extends CustomType {
+  constructor(text4, size_px) {
+    super();
+    this.text = text4;
+    this.size_px = size_px;
+  }
+}
+class ImageRef extends CustomType {
+  constructor($0, width_px, height_px) {
+    super();
+    this[0] = $0;
+    this.width_px = width_px;
+    this.height_px = height_px;
+  }
+}
+class Fill extends CustomType {
+  constructor($0, $1) {
+    super();
+    this[0] = $0;
+    this[1] = $1;
+  }
+}
+class Stroke extends CustomType {
+  constructor($0, $1) {
+    super();
+    this[0] = $0;
+    this[1] = $1;
+  }
+}
+class ImageScalingBehaviour extends CustomType {
+  constructor($0, $1) {
+    super();
+    this[0] = $0;
+    this[1] = $1;
+  }
+}
+class FontFamily extends CustomType {
+  constructor($0, $1) {
+    super();
+    this[0] = $0;
+    this[1] = $1;
+  }
+}
+class TextAlign extends CustomType {
+  constructor($0, $1) {
+    super();
+    this[0] = $0;
+    this[1] = $1;
+  }
+}
+class TextBaseline extends CustomType {
+  constructor($0, $1) {
+    super();
+    this[0] = $0;
+    this[1] = $1;
+  }
+}
+class TextDirection extends CustomType {
+  constructor($0, $1) {
+    super();
+    this[0] = $0;
+    this[1] = $1;
+  }
+}
+class Translate extends CustomType {
+  constructor($0, $1) {
+    super();
+    this[0] = $0;
+    this[1] = $1;
+  }
+}
+class Scale extends CustomType {
+  constructor($0, $1) {
+    super();
+    this[0] = $0;
+    this[1] = $1;
+  }
+}
+class Rotate extends CustomType {
+  constructor($0, $1) {
+    super();
+    this[0] = $0;
+    this[1] = $1;
+  }
+}
+class Combine extends CustomType {
+  constructor($0) {
+    super();
+    this[0] = $0;
+  }
+}
+class Image2 extends CustomType {
+  constructor(id2) {
+    super();
+    this.id = id2;
+  }
+}
+class ScalingSmooth extends CustomType {
+}
+var ImageScalingBehaviour$ScalingSmooth$const = new ScalingSmooth;
+class ScalingPixelated extends CustomType {
+}
+var ImageScalingBehaviour$ScalingPixelated$const = new ScalingPixelated;
+class MoveTo extends CustomType {
+  constructor($0) {
+    super();
+    this[0] = $0;
+  }
+}
+class LineTo extends CustomType {
+  constructor($0) {
+    super();
+    this[0] = $0;
+  }
+}
+class ArcCentre extends CustomType {
+  constructor(centre, radius, start_angle, end_angle, counterclockwise) {
+    super();
+    this.centre = centre;
+    this.radius = radius;
+    this.start_angle = start_angle;
+    this.end_angle = end_angle;
+    this.counterclockwise = counterclockwise;
+  }
+}
+class ArcCorner extends CustomType {
+  constructor(corner, end, radius) {
+    super();
+    this.corner = corner;
+    this.end = end;
+    this.radius = radius;
+  }
+}
+class BezierTo extends CustomType {
+  constructor(cp1, cp2, end) {
+    super();
+    this.cp1 = cp1;
+    this.cp2 = cp2;
+    this.end = end;
+  }
+}
+class NoStroke extends CustomType {
+}
+var StrokeProperties$NoStroke$const = new NoStroke;
+class DashedStroke extends CustomType {
+  constructor($0, width2, dashes) {
+    super();
+    this[0] = $0;
+    this.width = width2;
+    this.dashes = dashes;
+  }
+}
+class TextAlignStart extends CustomType {
+}
+var TextAlign$TextAlignStart$const = new TextAlignStart;
+class TextAlignEnd extends CustomType {
+}
+var TextAlign$TextAlignEnd$const = new TextAlignEnd;
+class TextAlignLeft extends CustomType {
+}
+var TextAlign$TextAlignLeft$const = new TextAlignLeft;
+class TextAlignRight extends CustomType {
+}
+var TextAlign$TextAlignRight$const = new TextAlignRight;
+class TextAlignCenter extends CustomType {
+}
+var TextAlign$TextAlignCenter$const = new TextAlignCenter;
+class TextBaselineTop extends CustomType {
+}
+var TextBaseline$TextBaselineTop$const = new TextBaselineTop;
+class TextBaselineHanging extends CustomType {
+}
+var TextBaseline$TextBaselineHanging$const = new TextBaselineHanging;
+class TextBaselineMiddle extends CustomType {
+}
+var TextBaseline$TextBaselineMiddle$const = new TextBaselineMiddle;
+class TextBaselineAlphabetic extends CustomType {
+}
+var TextBaseline$TextBaselineAlphabetic$const = new TextBaselineAlphabetic;
+class TextBaselineIdeographic extends CustomType {
+}
+var TextBaseline$TextBaselineIdeographic$const = new TextBaselineIdeographic;
+class TextBaselineBottom extends CustomType {
+}
+var TextBaseline$TextBaselineBottom$const = new TextBaselineBottom;
+class TextDirectionLtr extends CustomType {
+}
+var TextDirection$TextDirectionLtr$const = new TextDirectionLtr;
+class TextDirectionRtl extends CustomType {
+}
+var TextDirection$TextDirectionRtl$const = new TextDirectionRtl;
+class TextDirectionInherit extends CustomType {
+}
+var TextDirection$TextDirectionInherit$const = new TextDirectionInherit;
+class Radians extends CustomType {
+  constructor($0) {
+    super();
+    this[0] = $0;
+  }
+}
+
+// build/dev/javascript/paint/paint.mjs
+class Clockwise extends CustomType {
+}
+var RotationDirection$Clockwise$const = new Clockwise;
+class Counterclockwise extends CustomType {
+}
+var RotationDirection$Counterclockwise$const = new Counterclockwise;
+class TextAlignStart2 extends CustomType {
+}
+var TextAlign$TextAlignStart$const2 = new TextAlignStart2;
+class TextAlignEnd2 extends CustomType {
+}
+var TextAlign$TextAlignEnd$const2 = new TextAlignEnd2;
+class TextAlignLeft2 extends CustomType {
+}
+var TextAlign$TextAlignLeft$const2 = new TextAlignLeft2;
+class TextAlignRight2 extends CustomType {
+}
+var TextAlign$TextAlignRight$const2 = new TextAlignRight2;
+class TextAlignCenter2 extends CustomType {
+}
+var TextAlign$TextAlignCenter$const2 = new TextAlignCenter2;
+class TextBaselineTop2 extends CustomType {
+}
+var TextBaseline$TextBaselineTop$const2 = new TextBaselineTop2;
+class TextBaselineHanging2 extends CustomType {
+}
+var TextBaseline$TextBaselineHanging$const2 = new TextBaselineHanging2;
+class TextBaselineMiddle2 extends CustomType {
+}
+var TextBaseline$TextBaselineMiddle$const2 = new TextBaselineMiddle2;
+class TextBaselineAlphabetic2 extends CustomType {
+}
+var TextBaseline$TextBaselineAlphabetic$const2 = new TextBaselineAlphabetic2;
+class TextBaselineIdeographic2 extends CustomType {
+}
+var TextBaseline$TextBaselineIdeographic$const2 = new TextBaselineIdeographic2;
+class TextBaselineBottom2 extends CustomType {
+}
+var TextBaseline$TextBaselineBottom$const2 = new TextBaselineBottom2;
+class TextDirectionLtr2 extends CustomType {
+}
+var TextDirection$TextDirectionLtr$const2 = new TextDirectionLtr2;
+class TextDirectionRtl2 extends CustomType {
+}
+var TextDirection$TextDirectionRtl$const2 = new TextDirectionRtl2;
+class Inherit extends CustomType {
+}
+var TextDirection$Inherit$const = new Inherit;
+function path(start5, segments) {
+  return new Path(prepend(new MoveTo(start5), segments));
+}
+function path_line(to) {
+  return new LineTo(to);
+}
+function text4(text5, font_size) {
+  return new Text2(text5, font_size);
+}
+function translate_xy(picture, x, y) {
+  return new Translate(picture, [x, y]);
+}
+function translate_x(picture, x) {
+  return translate_xy(picture, x, 0);
+}
+function translate_y(picture, y) {
+  return translate_xy(picture, 0, y);
+}
+function stroke_dashed(picture, colour, width2, dashes) {
+  return new Stroke(picture, new DashedStroke(colour, width2, dashes));
+}
+function stroke(picture, colour, width2) {
+  return stroke_dashed(picture, colour, width2, List$Empty$const);
+}
+function combine(pictures) {
+  return new Combine(pictures);
+}
+function concat3(picture, another_picture) {
+  return combine(prepend(picture, prepend(another_picture, List$Empty$const)));
+}
+
+// build/dev/javascript/paint/paint/encode.mjs
+function text_direction_to_string(value) {
+  if (value instanceof TextDirectionLtr) {
+    return "ltr";
+  } else if (value instanceof TextDirectionRtl) {
+    return "rtl";
+  } else {
+    return "inherit";
+  }
+}
+function text_baseline_to_string(value) {
+  if (value instanceof TextBaselineTop) {
+    return "top";
+  } else if (value instanceof TextBaselineHanging) {
+    return "hanging";
+  } else if (value instanceof TextBaselineMiddle) {
+    return "middle";
+  } else if (value instanceof TextBaselineAlphabetic) {
+    return "alphabetic";
+  } else if (value instanceof TextBaselineIdeographic) {
+    return "ideographic";
+  } else {
+    return "bottom";
+  }
+}
+function text_align_to_string(value) {
+  if (value instanceof TextAlignStart) {
+    return "start";
+  } else if (value instanceof TextAlignEnd) {
+    return "end";
+  } else if (value instanceof TextAlignLeft) {
+    return "left";
+  } else if (value instanceof TextAlignRight) {
+    return "right";
+  } else {
+    return "center";
+  }
+}
+function stroke_to_json(stroke2) {
+  if (stroke2 instanceof NoStroke) {
+    return object2(prepend(["type", string2("noStroke")], List$Empty$const));
+  } else {
+    let colour = stroke2[0];
+    let width2 = stroke2.width;
+    let dashes = stroke2.dashes;
+    return object2(prepend(["type", string2("dashedStroke")], prepend(["colour", encode(colour)], prepend(["width", float2(width2)], prepend(["dashes", array2(dashes, float2)], List$Empty$const)))));
+  }
+}
+function angle_to_json(angle) {
+  let rad = angle[0];
+  return object2(prepend(["radians", float2(rad)], List$Empty$const));
+}
+function vec2_to_json(vec2) {
+  let x = vec2[0];
+  let y = vec2[1];
+  return object2(prepend(["x", float2(x)], prepend(["y", float2(y)], List$Empty$const)));
+}
+function path_segment_to_json(segment) {
+  if (segment instanceof MoveTo) {
+    let dest = segment[0];
+    return object2(prepend(["type", string2("move_to")], prepend(["dest", vec2_to_json(dest)], List$Empty$const)));
+  } else if (segment instanceof LineTo) {
+    let dest = segment[0];
+    return object2(prepend(["type", string2("line_to")], prepend(["dest", vec2_to_json(dest)], List$Empty$const)));
+  } else if (segment instanceof ArcCentre) {
+    let centre = segment.centre;
+    let radius = segment.radius;
+    let start_angle = segment.start_angle;
+    let end_angle = segment.end_angle;
+    let counterclockwise = segment.counterclockwise;
+    return object2(prepend(["type", string2("arc_centre")], prepend(["centre", vec2_to_json(centre)], prepend(["radius", float2(radius)], prepend(["start_angle", angle_to_json(start_angle)], prepend(["end_angle", angle_to_json(end_angle)], prepend(["counterclockwise", bool2(counterclockwise)], List$Empty$const)))))));
+  } else if (segment instanceof ArcCorner) {
+    let corner = segment.corner;
+    let end = segment.end;
+    let radius = segment.radius;
+    return object2(prepend(["type", string2("arc_corner")], prepend(["corner", vec2_to_json(corner)], prepend(["end", vec2_to_json(end)], prepend(["radius", float2(radius)], List$Empty$const)))));
+  } else {
+    let cp1 = segment.cp1;
+    let cp2 = segment.cp2;
+    let end = segment.end;
+    return object2(prepend(["type", string2("bezier_to")], prepend(["cp1", vec2_to_json(cp1)], prepend(["cp2", vec2_to_json(cp2)], prepend(["end", vec2_to_json(end)], List$Empty$const)))));
+  }
+}
+function picture_to_json(picture) {
+  if (picture instanceof Blank) {
+    return object2(prepend(["type", string2("blank")], List$Empty$const));
+  } else if (picture instanceof Path) {
+    let segments = picture[0];
+    return object2(prepend(["type", string2("path")], prepend(["segments", array2(segments, path_segment_to_json)], List$Empty$const)));
+  } else if (picture instanceof Text2) {
+    let text5 = picture.text;
+    let size_px = picture.size_px;
+    return object2(prepend(["type", string2("text")], prepend(["text", string2(text5)], prepend(["sizePx", int2(size_px)], List$Empty$const))));
+  } else if (picture instanceof ImageRef) {
+    let width_px = picture.width_px;
+    let height_px = picture.height_px;
+    let id2 = picture[0].id;
+    return object2(prepend(["type", string2("image")], prepend(["id", string2(id2)], prepend(["width_px", int2(width_px)], prepend(["height_px", int2(height_px)], List$Empty$const)))));
+  } else if (picture instanceof Fill) {
+    let picture$1 = picture[0];
+    let colour = picture[1];
+    return object2(prepend(["type", string2("fill")], prepend(["colour", encode(colour)], prepend(["picture", picture_to_json(picture$1)], List$Empty$const))));
+  } else if (picture instanceof Stroke) {
+    let picture$1 = picture[0];
+    let stroke2 = picture[1];
+    return object2(prepend(["type", string2("stroke")], prepend(["stroke", stroke_to_json(stroke2)], prepend(["picture", picture_to_json(picture$1)], List$Empty$const))));
+  } else if (picture instanceof ImageScalingBehaviour) {
+    let picture$1 = picture[0];
+    let behaviour = picture[1];
+    return object2(prepend(["type", string2("image_scaling_behaviour")], prepend([
+      "behaviour",
+      string2((() => {
+        if (behaviour instanceof ScalingSmooth) {
+          return "smooth";
+        } else {
+          return "pixelated";
+        }
+      })())
+    ], prepend(["picture", picture_to_json(picture$1)], List$Empty$const))));
+  } else if (picture instanceof FontFamily) {
+    let picture$1 = picture[0];
+    let family = picture[1];
+    return object2(prepend(["type", string2("font_family")], prepend(["family", string2(family)], prepend(["picture", picture_to_json(picture$1)], List$Empty$const))));
+  } else if (picture instanceof TextAlign) {
+    let picture$1 = picture[0];
+    let alignment = picture[1];
+    return object2(prepend(["type", string2("text_align")], prepend(["alignment", string2(text_align_to_string(alignment))], prepend(["picture", picture_to_json(picture$1)], List$Empty$const))));
+  } else if (picture instanceof TextBaseline) {
+    let picture$1 = picture[0];
+    let baseline = picture[1];
+    return object2(prepend(["type", string2("text_baseline")], prepend(["baseline", string2(text_baseline_to_string(baseline))], prepend(["picture", picture_to_json(picture$1)], List$Empty$const))));
+  } else if (picture instanceof TextDirection) {
+    let picture$1 = picture[0];
+    let direction = picture[1];
+    return object2(prepend(["type", string2("text_direction")], prepend(["direction", string2(text_direction_to_string(direction))], prepend(["picture", picture_to_json(picture$1)], List$Empty$const))));
+  } else if (picture instanceof Translate) {
+    let picture$1 = picture[0];
+    let x = picture[1][0];
+    let y = picture[1][1];
+    return object2(prepend(["type", string2("translate")], prepend(["x", float2(x)], prepend(["y", float2(y)], prepend(["picture", picture_to_json(picture$1)], List$Empty$const)))));
+  } else if (picture instanceof Scale) {
+    let picture$1 = picture[0];
+    let x = picture[1][0];
+    let y = picture[1][1];
+    return object2(prepend(["type", string2("scale")], prepend(["x", float2(x)], prepend(["y", float2(y)], prepend(["picture", picture_to_json(picture$1)], List$Empty$const)))));
+  } else if (picture instanceof Rotate) {
+    let picture$1 = picture[0];
+    let angle = picture[1];
+    return object2(prepend(["type", string2("rotate")], prepend(["angle", angle_to_json(angle)], prepend(["picture", picture_to_json(picture$1)], List$Empty$const))));
+  } else {
+    let from2 = picture[0];
+    return object2(prepend(["type", string2("combine")], prepend(["pictures", array2(from2, picture_to_json)], List$Empty$const)));
+  }
+}
+function to_string5(picture) {
+  let version = "paint:unstable";
+  let _pipe = object2(prepend(["version", string2(version)], prepend(["picture", picture_to_json(picture)], List$Empty$const)));
+  return to_string2(_pipe);
+}
+function decode_text_direction() {
+  return then$(string, (value) => {
+    if (value === "ltr") {
+      return success(TextDirection$TextDirectionLtr$const);
+    } else if (value === "rtl") {
+      return success(TextDirection$TextDirectionRtl$const);
+    } else if (value === "inherit") {
+      return success(TextDirection$TextDirectionInherit$const);
+    } else {
+      return failure(TextDirection$TextDirectionInherit$const, "TextDirection");
+    }
+  });
+}
+function decode_text_baseline() {
+  return then$(string, (value) => {
+    if (value === "top") {
+      return success(TextBaseline$TextBaselineTop$const);
+    } else if (value === "hanging") {
+      return success(TextBaseline$TextBaselineHanging$const);
+    } else if (value === "middle") {
+      return success(TextBaseline$TextBaselineMiddle$const);
+    } else if (value === "alphabetic") {
+      return success(TextBaseline$TextBaselineAlphabetic$const);
+    } else if (value === "ideographic") {
+      return success(TextBaseline$TextBaselineIdeographic$const);
+    } else if (value === "bottom") {
+      return success(TextBaseline$TextBaselineBottom$const);
+    } else {
+      return failure(TextBaseline$TextBaselineAlphabetic$const, "TextBaseline");
+    }
+  });
+}
+function decode_text_align() {
+  return then$(string, (value) => {
+    if (value === "start") {
+      return success(TextAlign$TextAlignStart$const);
+    } else if (value === "end") {
+      return success(TextAlign$TextAlignEnd$const);
+    } else if (value === "left") {
+      return success(TextAlign$TextAlignLeft$const);
+    } else if (value === "right") {
+      return success(TextAlign$TextAlignRight$const);
+    } else if (value === "center") {
+      return success(TextAlign$TextAlignCenter$const);
+    } else {
+      return failure(TextAlign$TextAlignStart$const, "TextAlign");
+    }
+  });
+}
+function decode_stroke() {
+  return field("type", string, (stroke_type) => {
+    if (stroke_type === "noStroke") {
+      return success(StrokeProperties$NoStroke$const);
+    } else if (stroke_type === "dashedStroke") {
+      return field("colour", decoder(), (colour) => {
+        return field("width", float, (width2) => {
+          return field("dashes", list(float), (dashes) => {
+            return success(new DashedStroke(colour, width2, dashes));
+          });
+        });
+      });
+    } else {
+      return failure(StrokeProperties$NoStroke$const, "StrokeProperties");
+    }
+  });
+}
+function decode_angle() {
+  return field("radians", float, (radians) => {
+    return success(new Radians(radians));
+  });
+}
+function decode_vec2() {
+  return field("x", float, (x) => {
+    return field("y", float, (y) => {
+      return success([x, y]);
+    });
+  });
+}
+function decode_path_segment() {
+  return field("type", string, (ty) => {
+    if (ty === "move_to") {
+      return field("dest", decode_vec2(), (dest) => {
+        return success(new MoveTo(dest));
+      });
+    } else if (ty === "line_to") {
+      return field("dest", decode_vec2(), (dest) => {
+        return success(new LineTo(dest));
+      });
+    } else if (ty === "arc_centre") {
+      return field("centre", decode_vec2(), (centre) => {
+        return field("radius", float, (radius) => {
+          return field("start_angle", decode_angle(), (start_angle) => {
+            return field("end_angle", decode_angle(), (end_angle) => {
+              return field("counterclockwise", bool, (counterclockwise) => {
+                return success(new ArcCentre(centre, radius, start_angle, end_angle, counterclockwise));
+              });
+            });
+          });
+        });
+      });
+    } else if (ty === "arc_corner") {
+      return field("corner", decode_vec2(), (corner) => {
+        return field("end", decode_vec2(), (end) => {
+          return field("radius", float, (radius) => {
+            return success(new ArcCorner(corner, end, radius));
+          });
+        });
+      });
+    } else if (ty === "bezier_to") {
+      return field("cp1", decode_vec2(), (cp1) => {
+        return field("cp2", decode_vec2(), (cp2) => {
+          return field("end", decode_vec2(), (end) => {
+            return success(new BezierTo(cp1, cp2, end));
+          });
+        });
+      });
+    } else {
+      return failure(new MoveTo([0, 0]), "PathSegment");
+    }
+  });
+}
+function decode_picture() {
+  return recursive(() => {
+    return field("type", string, (ty) => {
+      if (ty === "path") {
+        return field("segments", list(decode_path_segment()), (segments) => {
+          return success(new Path(segments));
+        });
+      } else if (ty === "blank") {
+        return success(Picture$Blank$const);
+      } else if (ty === "combine") {
+        return field("pictures", list(decode_picture()), (pictures) => {
+          return success(new Combine(pictures));
+        });
+      } else if (ty === "fill") {
+        return field("picture", decode_picture(), (picture) => {
+          return field("colour", decoder(), (colour) => {
+            return success(new Fill(picture, colour));
+          });
+        });
+      } else if (ty === "rotate") {
+        return field("angle", decode_angle(), (angle) => {
+          return field("picture", decode_picture(), (picture) => {
+            return success(new Rotate(picture, angle));
+          });
+        });
+      } else if (ty === "scale") {
+        return field("x", float, (x) => {
+          return field("y", float, (y) => {
+            return field("picture", decode_picture(), (picture) => {
+              return success(new Scale(picture, [x, y]));
+            });
+          });
+        });
+      } else if (ty === "stroke") {
+        return field("stroke", decode_stroke(), (stroke2) => {
+          return field("picture", decode_picture(), (picture) => {
+            return success(new Stroke(picture, stroke2));
+          });
+        });
+      } else if (ty === "text") {
+        return field("text", string, (text5) => {
+          return field("sizePx", int, (size_px) => {
+            return success(new Text2(text5, size_px));
+          });
+        });
+      } else if (ty === "font_family") {
+        return field("family", string, (family) => {
+          return field("picture", decode_picture(), (picture) => {
+            return success(new FontFamily(picture, family));
+          });
+        });
+      } else if (ty === "text_align") {
+        return field("alignment", decode_text_align(), (alignment) => {
+          return field("picture", decode_picture(), (picture) => {
+            return success(new TextAlign(picture, alignment));
+          });
+        });
+      } else if (ty === "text_baseline") {
+        return field("baseline", decode_text_baseline(), (baseline) => {
+          return field("picture", decode_picture(), (picture) => {
+            return success(new TextBaseline(picture, baseline));
+          });
+        });
+      } else if (ty === "text_direction") {
+        return field("direction", decode_text_direction(), (direction) => {
+          return field("picture", decode_picture(), (picture) => {
+            return success(new TextDirection(picture, direction));
+          });
+        });
+      } else if (ty === "translate") {
+        return field("x", float, (x) => {
+          return field("y", float, (y) => {
+            return field("picture", decode_picture(), (picture) => {
+              return success(new Translate(picture, [x, y]));
+            });
+          });
+        });
+      } else if (ty === "image") {
+        return field("id", string, (id2) => {
+          return field("width_px", int, (width_px) => {
+            return field("height_px", int, (height_px) => {
+              return success(new ImageRef(new Image2(id2), width_px, height_px));
+            });
+          });
+        });
+      } else if (ty === "image_scaling_behaviour") {
+        return field("behaviour", string, (behaviour) => {
+          return field("picture", decode_picture(), (picture) => {
+            if (behaviour === "smooth") {
+              return success(new ImageScalingBehaviour(picture, ImageScalingBehaviour$ScalingSmooth$const));
+            } else if (behaviour === "pixelated") {
+              return success(new ImageScalingBehaviour(picture, ImageScalingBehaviour$ScalingPixelated$const));
+            } else {
+              return failure(Picture$Blank$const, "Picture");
+            }
+          });
+        });
+      } else {
+        return failure(Picture$Blank$const, "Picture");
+      }
+    });
+  });
+}
+function from_string(string4) {
+  let decoder2 = field("picture", decode_picture(), (picture) => {
+    return success(picture);
+  });
+  return parse(string4, decoder2);
+}
+
+// build/dev/javascript/paint/paint/event.mjs
+class KeyLeftArrow extends CustomType {
+}
+var Key$KeyLeftArrow$const = new KeyLeftArrow;
+class KeyRightArrow extends CustomType {
+}
+var Key$KeyRightArrow$const = new KeyRightArrow;
+class KeyUpArrow extends CustomType {
+}
+var Key$KeyUpArrow$const = new KeyUpArrow;
+class KeyDownArrow extends CustomType {
+}
+var Key$KeyDownArrow$const = new KeyDownArrow;
+class KeySpace extends CustomType {
+}
+var Key$KeySpace$const = new KeySpace;
+class KeyW extends CustomType {
+}
+var Key$KeyW$const = new KeyW;
+class KeyA extends CustomType {
+}
+var Key$KeyA$const = new KeyA;
+class KeyS extends CustomType {
+}
+var Key$KeyS$const = new KeyS;
+class KeyD extends CustomType {
+}
+var Key$KeyD$const = new KeyD;
+class KeyZ extends CustomType {
+}
+var Key$KeyZ$const = new KeyZ;
+class KeyX extends CustomType {
+}
+var Key$KeyX$const = new KeyX;
+class KeyC extends CustomType {
+}
+var Key$KeyC$const = new KeyC;
+class KeyEnter extends CustomType {
+}
+var Key$KeyEnter$const = new KeyEnter;
+class KeyEscape extends CustomType {
+}
+var Key$KeyEscape$const = new KeyEscape;
+class KeyBackspace extends CustomType {
+}
+var Key$KeyBackspace$const = new KeyBackspace;
+class MouseButtonLeft extends CustomType {
+}
+var MouseButton$MouseButtonLeft$const = new MouseButtonLeft;
+class MouseButtonRight extends CustomType {
+}
+var MouseButton$MouseButtonRight$const = new MouseButtonRight;
+class MouseButtonMiddle extends CustomType {
+}
+var MouseButton$MouseButtonMiddle$const = new MouseButtonMiddle;
+
+// build/dev/javascript/paint/impl_canvas_bindings.mjs
+class PaintCanvas extends HTMLElement {
+  static observedAttributes = ["width", "height", "style", "picture"];
+  constructor() {
+    super();
+    this.canvas = document.createElement("canvas");
+    const style3 = document.createElement("style");
+    style3.textContent = `
+      :host {
+        display: inline-block;
+      }
+    `;
+    this.shadow = this.attachShadow({ mode: "open" });
+    this.shadow.appendChild(style3);
+    this.shadow.appendChild(this.canvas);
+    this.ctx = this.canvas.getContext("2d");
+  }
+  attributeChangedCallback(name, _oldValue, newValue) {
+    if (name === "picture") {
+      this.picture = newValue;
+      return;
+    } else if (name === "width") {
+      this.width = newValue;
+    } else if (name === "height") {
+      this.height = newValue;
+    }
+  }
+  drawPicture() {
+    if (!this.pictureString) {
+      return;
+    }
+    this.ctx.reset();
+    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    const display = window.PAINT_STATE["display_on_rendering_context_with_default_drawing_state"];
+    display(this.pictureString, this.ctx);
+  }
+  set picture(value) {
+    this.pictureString = value;
+    this.drawPicture();
+  }
+  set width(value) {
+    this.canvas.width = value;
+    this.drawPicture();
+  }
+  set height(value) {
+    this.canvas.height = value;
+    this.drawPicture();
+  }
+  get width() {
+    return this.canvas.width;
+  }
+  get height() {
+    return this.canvas.height;
+  }
+}
+function define_web_component() {
+  window.customElements.define("paint-canvas", PaintCanvas);
+}
+function set_global(state, id2) {
+  if (typeof window.PAINT_STATE == "undefined") {
+    window.PAINT_STATE = {};
+  }
+  window.PAINT_STATE[id2] = state;
+}
+function get_global(id2) {
+  if (!window.PAINT_STATE) {
+    return new Error(undefined);
+  }
+  if (!(id2 in window.PAINT_STATE)) {
+    return new Error(undefined);
+  }
+  return new Ok(window.PAINT_STATE[id2]);
+}
+function path2(ctx, add_segments, fill, stroke2) {
+  ctx.beginPath();
+  add_segments(ctx);
+  if (fill) {
+    ctx.fill();
+  }
+  if (stroke2) {
+    ctx.stroke();
+  }
+}
+function move_to(ctx, x, y) {
+  ctx.moveTo(x, y);
+}
+function line_to(ctx, x, y) {
+  ctx.lineTo(x, y);
+}
+function arc_centre(ctx, x, y, radius, start_angle, end_angle, counterclockwise) {
+  ctx.arc(x, y, radius, start_angle, end_angle, counterclockwise);
+}
+function arc_corner(ctx, x1, y1, x2, y2, radius) {
+  ctx.arcTo(x1, y1, x2, y2, radius);
+}
+function bezier_to(ctx, cp1x, cp1y, cp2x, cp2y, x, y) {
+  ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, x, y);
+}
+function text5(ctx, text6, font) {
+  ctx.font = font;
+  ctx.fillText(text6, 0, 0);
+}
+function set_text_align(ctx, value) {
+  ctx.textAlign = value;
+}
+function set_text_baseline(ctx, value) {
+  ctx.textBaseline = value;
+}
+function set_direction(ctx, value) {
+  ctx.direction = value;
+}
+function save(ctx) {
+  ctx.save();
+}
+function restore(ctx) {
+  ctx.restore();
+}
+function set_fill_colour(ctx, css_colour) {
+  ctx.fillStyle = css_colour;
+}
+function set_stroke_color(ctx, css_color) {
+  ctx.strokeStyle = css_color;
+}
+function set_line_width(ctx, width2) {
+  ctx.lineWidth = width2;
+}
+function set_line_dash(ctx, dashes) {
+  ctx.setLineDash(dashes);
+}
+function translate(ctx, x, y) {
+  ctx.translate(x, y);
+}
+function scale(ctx, x, y) {
+  ctx.scale(x, y);
+}
+function rotate(ctx, radians) {
+  ctx.rotate(radians);
+}
+function draw_image(ctx, image, width_px, height_px) {
+  ctx.drawImage(image, 0, 0, width_px, height_px);
+}
+function set_image_smoothing_enabled(ctx, value) {
+  ctx.imageSmoothingEnabled = value;
+}
+
+// build/dev/javascript/paint/paint/canvas.mjs
+var FILEPATH2 = "src/paint/canvas.gleam";
+class DrawingState extends CustomType {
+  constructor(fill, stroke2, font_family) {
+    super();
+    this.fill = fill;
+    this.stroke = stroke2;
+    this.font_family = font_family;
+  }
+}
+var default_drawing_state = /* @__PURE__ */ new DrawingState(false, true, "sans-serif");
+function add_segment_to_rendering_context(segment, ctx) {
+  if (segment instanceof MoveTo) {
+    let dest = segment[0];
+    return move_to(ctx, dest[0], dest[1]);
+  } else if (segment instanceof LineTo) {
+    let dest = segment[0];
+    return line_to(ctx, dest[0], dest[1]);
+  } else if (segment instanceof ArcCentre) {
+    let centre = segment.centre;
+    let radius = segment.radius;
+    let start_angle = segment.start_angle;
+    let end_angle = segment.end_angle;
+    let counterclockwise = segment.counterclockwise;
+    let start_radians = start_angle[0];
+    let end_radians = end_angle[0];
+    return arc_centre(ctx, centre[0], centre[1], radius, start_radians, end_radians, counterclockwise);
+  } else if (segment instanceof ArcCorner) {
+    let corner = segment.corner;
+    let end = segment.end;
+    let radius = segment.radius;
+    return arc_corner(ctx, corner[0], corner[1], end[0], end[1], radius);
+  } else {
+    let cp1 = segment.cp1;
+    let cp2 = segment.cp2;
+    let end = segment.end;
+    return bezier_to(ctx, cp1[0], cp1[1], cp2[0], cp2[1], end[0], end[1]);
+  }
+}
+function add_segments_to_rendering_context(loop$segments, loop$ctx) {
+  while (true) {
+    let segments = loop$segments;
+    let ctx = loop$ctx;
+    if (segments instanceof Empty) {
+      return;
+    } else {
+      let s = segments.head;
+      let ss = segments.tail;
+      add_segment_to_rendering_context(s, ctx);
+      loop$segments = ss;
+      loop$ctx = ctx;
+    }
+  }
+}
+function display_on_rendering_context(loop$picture, loop$ctx, loop$state) {
+  while (true) {
+    let picture = loop$picture;
+    let ctx = loop$ctx;
+    let state = loop$state;
+    if (picture instanceof Blank) {
+      return;
+    } else if (picture instanceof Path) {
+      let segments = picture[0];
+      return path2(ctx, (_capture) => {
+        return add_segments_to_rendering_context(segments, _capture);
+      }, state.fill, state.stroke);
+    } else if (picture instanceof Text2) {
+      let text6 = picture.text;
+      let size_px = picture.size_px;
+      save(ctx);
+      text5(ctx, text6, to_string(size_px) + "px " + state.font_family);
+      return restore(ctx);
+    } else if (picture instanceof ImageRef) {
+      let width_px = picture.width_px;
+      let height_px = picture.height_px;
+      let id2 = picture[0].id;
+      let $ = get_global(id2);
+      let image;
+      if ($ instanceof Ok) {
+        image = $[0];
+      } else {
+        throw makeError("let_assert", FILEPATH2, "paint/canvas", 260, "display_on_rendering_context", "Pattern match failed, no pattern matched the value.", {
+          value: $,
+          start: 7439,
+          end: 7488,
+          pattern_start: 7450,
+          pattern_end: 7459
+        });
+      }
+      return draw_image(ctx, image, width_px, height_px);
+    } else if (picture instanceof Fill) {
+      let p2 = picture[0];
+      let colour = picture[1];
+      save(ctx);
+      set_fill_colour(ctx, to_css_rgba_string(colour));
+      display_on_rendering_context(p2, ctx, new DrawingState(true, state.stroke, state.font_family));
+      return restore(ctx);
+    } else if (picture instanceof Stroke) {
+      let p2 = picture[0];
+      let stroke2 = picture[1];
+      if (stroke2 instanceof NoStroke) {
+        loop$picture = p2;
+        loop$ctx = ctx;
+        loop$state = new DrawingState(state.fill, false, state.font_family);
+      } else {
+        let color = stroke2[0];
+        let width2 = stroke2.width;
+        let dashes = stroke2.dashes;
+        save(ctx);
+        set_stroke_color(ctx, to_css_rgba_string(color));
+        set_line_width(ctx, width2);
+        set_line_dash(ctx, toArray(dashes));
+        display_on_rendering_context(p2, ctx, new DrawingState(state.fill, true, state.font_family));
+        return restore(ctx);
+      }
+    } else if (picture instanceof ImageScalingBehaviour) {
+      let p2 = picture[0];
+      let behaviour = picture[1];
+      save(ctx);
+      set_image_smoothing_enabled(ctx, (() => {
+        if (behaviour instanceof ScalingSmooth) {
+          return true;
+        } else {
+          return false;
+        }
+      })());
+      display_on_rendering_context(p2, ctx, state);
+      return restore(ctx);
+    } else if (picture instanceof FontFamily) {
+      let p2 = picture[0];
+      let family = picture[1];
+      loop$picture = p2;
+      loop$ctx = ctx;
+      loop$state = new DrawingState(state.fill, state.stroke, family);
+    } else if (picture instanceof TextAlign) {
+      let p2 = picture[0];
+      let alignment = picture[1];
+      save(ctx);
+      set_text_align(ctx, text_align_to_string(alignment));
+      display_on_rendering_context(p2, ctx, state);
+      return restore(ctx);
+    } else if (picture instanceof TextBaseline) {
+      let p2 = picture[0];
+      let baseline = picture[1];
+      save(ctx);
+      set_text_baseline(ctx, text_baseline_to_string(baseline));
+      display_on_rendering_context(p2, ctx, state);
+      return restore(ctx);
+    } else if (picture instanceof TextDirection) {
+      let p2 = picture[0];
+      let direction = picture[1];
+      save(ctx);
+      set_direction(ctx, text_direction_to_string(direction));
+      display_on_rendering_context(p2, ctx, state);
+      return restore(ctx);
+    } else if (picture instanceof Translate) {
+      let p2 = picture[0];
+      let vec = picture[1];
+      let x = vec[0];
+      let y = vec[1];
+      save(ctx);
+      translate(ctx, x, y);
+      display_on_rendering_context(p2, ctx, state);
+      return restore(ctx);
+    } else if (picture instanceof Scale) {
+      let p2 = picture[0];
+      let vec = picture[1];
+      let x = vec[0];
+      let y = vec[1];
+      save(ctx);
+      scale(ctx, x, y);
+      display_on_rendering_context(p2, ctx, state);
+      return restore(ctx);
+    } else if (picture instanceof Rotate) {
+      let p2 = picture[0];
+      let angle = picture[1];
+      let rad = angle[0];
+      save(ctx);
+      rotate(ctx, rad);
+      display_on_rendering_context(p2, ctx, state);
+      return restore(ctx);
+    } else {
+      let pictures = picture[0];
+      if (pictures instanceof Empty) {
+        return;
+      } else {
+        let p2 = pictures.head;
+        let ps = pictures.tail;
+        display_on_rendering_context(p2, ctx, state);
+        loop$picture = new Combine(ps);
+        loop$ctx = ctx;
+        loop$state = state;
+      }
+    }
+  }
+}
+function define_web_component2() {
+  define_web_component();
+  return set_global((encoded_picture, ctx) => {
+    let $ = from_string(encoded_picture);
+    let picture;
+    if ($ instanceof Ok) {
+      picture = $[0];
+    } else {
+      throw makeError("let_assert", FILEPATH2, "paint/canvas", 524, "define_web_component", "Invalid picture provided to web component", {
+        value: $,
+        start: 15615,
+        end: 15675,
+        pattern_start: 15626,
+        pattern_end: 15637
+      });
+    }
+    return display_on_rendering_context(picture, ctx, default_drawing_state);
+  }, "display_on_rendering_context_with_default_drawing_state");
+}
+// build/dev/javascript/aol/restart_animation_ffi.mjs
+function restart(elt_id) {
+  document.getElementById(elt_id)?.getAnimations().forEach((a2) => {
+    a2.cancel();
+    a2.play();
+  });
+}
 // build/dev/javascript/gleam_time/gleam/time/duration.mjs
 class Nanosecond extends CustomType {
 }
@@ -5779,7 +7482,7 @@ function log10(n) {
 }
 
 // build/dev/javascript/gerbil/gerbil/axis.mjs
-var FILEPATH = "src/gerbil/axis.gleam";
+var FILEPATH3 = "src/gerbil/axis.gleam";
 
 class NonCategorical extends CustomType {
   constructor(labels_gutter, min3, max4, ticks, label, to_float, compare5, infer_ticks) {
@@ -5796,10 +7499,10 @@ class NonCategorical extends CustomType {
 }
 
 class Categorical extends CustomType {
-  constructor(labels_gutter, values2, label) {
+  constructor(labels_gutter, values3, label) {
     super();
     this.labels_gutter = labels_gutter;
-    this.values = values2;
+    this.values = values3;
     this.label = label;
   }
 }
@@ -5837,18 +7540,18 @@ class Ruler extends CustomType {
   }
 }
 class NonCategoricalTicks extends CustomType {
-  constructor(values2, to_float, min3, max4) {
+  constructor(values3, to_float, min3, max4) {
     super();
-    this.values = values2;
+    this.values = values3;
     this.to_float = to_float;
     this.min = min3;
     this.max = max4;
   }
 }
 class CategoricalTicks extends CustomType {
-  constructor(values2) {
+  constructor(values3) {
     super();
-    this.values = values2;
+    this.values = values3;
   }
 }
 class Ceiling extends CustomType {
@@ -5923,7 +7626,7 @@ function nice_number(number, rounding) {
     if ($ instanceof Ok) {
       log_10_of_n = $[0];
     } else {
-      throw makeError("let_assert", FILEPATH, "gerbil/axis", 1296, "nice_number", "Pattern match failed, no pattern matched the value.", {
+      throw makeError("let_assert", FILEPATH3, "gerbil/axis", 1296, "nice_number", "Pattern match failed, no pattern matched the value.", {
         value: $,
         start: 55313,
         end: 55356,
@@ -5932,12 +7635,12 @@ function nice_number(number, rounding) {
       });
     }
     let k = floor(log_10_of_n);
-    let $1 = power2(10, k);
+    let $1 = power(10, k);
     let ten_to_the_k;
     if ($1 instanceof Ok) {
       ten_to_the_k = $1[0];
     } else {
-      throw makeError("let_assert", FILEPATH, "gerbil/axis", 1298, "nice_number", "Pattern match failed, no pattern matched the value.", {
+      throw makeError("let_assert", FILEPATH3, "gerbil/axis", 1298, "nice_number", "Pattern match failed, no pattern matched the value.", {
         value: $1,
         start: 55394,
         end: 55444,
@@ -5977,12 +7680,12 @@ function nice_number(number, rounding) {
   });
 }
 function infer_int_ticks(steps, min3, max4) {
-  let steps$1 = max2(steps, 2);
+  let steps$1 = max(steps, 2);
   let range = nice_number(identity(max4.value - min3.value), Rounding$Ceiling$const);
   let step = nice_number(divideFloat(range, identity(steps$1 - 1)), Rounding$Round$const);
-  let start5 = round2(floor(divideFloat(identity(min3.value), step)) * step);
-  let end = round2(ceiling(divideFloat(identity(max4.value), step)) * step);
-  let step$1 = round2(step);
+  let start5 = round(floor(divideFloat(identity(min3.value), step)) * step);
+  let end = round(ceiling(divideFloat(identity(max4.value), step)) * step);
+  let step$1 = round(step);
   let min$1 = pick(min3, start5);
   let max$1 = pick(max4, end);
   let start$1 = update2(start5, (n) => {
@@ -6073,14 +7776,14 @@ function show_labels(axis, label) {
     return new Categorical(axis.labels_gutter, axis.values, new Some(label));
   }
 }
-function greater(a, b, compare5) {
-  let $ = compare5(a, b);
+function greater(a2, b, compare5) {
+  let $ = compare5(a2, b);
   if ($ instanceof Lt) {
     return b;
   } else if ($ instanceof Eq) {
-    return a;
+    return a2;
   } else {
-    return a;
+    return a2;
   }
 }
 function find_max(list3, compare5) {
@@ -6095,12 +7798,12 @@ function find_max(list3, compare5) {
     return new Ok(_pipe);
   }
 }
-function smaller(a, b, compare5) {
-  let $ = compare5(a, b);
+function smaller(a2, b, compare5) {
+  let $ = compare5(a2, b);
   if ($ instanceof Lt) {
-    return a;
+    return a2;
   } else if ($ instanceof Eq) {
-    return a;
+    return a2;
   } else {
     return b;
   }
@@ -6187,27 +7890,27 @@ function generate_ticks(axis, points) {
         if ($ instanceof InferContinuousTicks) {
           let preferred_count = $.preferred_count;
           let $1 = infer_ticks$1(preferred_count, min$2, max$2);
-          let values2 = $1[0];
+          let values3 = $1[0];
           let min$3 = $1[1];
           let max$3 = $1[2];
-          return new NonCategoricalTicks(values2, to_float, min$3, max$3);
+          return new NonCategoricalTicks(values3, to_float, min$3, max$3);
         } else {
           let next = $.next;
           let min$3 = min$2.value;
           let max$3 = max$2.value;
-          let values2 = generate(min$3, max$3, next, compare5);
-          return new NonCategoricalTicks(values2, to_float, min$3, max$3);
+          let values3 = generate(min$3, max$3, next, compare5);
+          return new NonCategoricalTicks(values3, to_float, min$3, max$3);
         }
       } else {
         return new NonCategoricalTicks(List$Empty$const, to_float, min$2.value, max$2.value);
       }
     });
   } else {
-    let values2 = axis.values;
-    if (values2 instanceof InferCategoricalValues) {
+    let values3 = axis.values;
+    if (values3 instanceof InferCategoricalValues) {
       return new Ok(new CategoricalTicks(reverse(unique(points))));
     } else {
-      let values$1 = values2.values;
+      let values$1 = values3.values;
       return new Ok(new CategoricalTicks(values$1));
     }
   }
@@ -6223,18 +7926,18 @@ function labelling_function(axis, ticks) {
       } else {
         let $2 = $1.tail;
         if ($2 instanceof Empty) {
-          let a = $1.head;
-          return new Some(label(a, a));
+          let a2 = $1.head;
+          return new Some(label(a2, a2));
         } else {
           let $3 = $2.tail;
           if ($3 instanceof Empty) {
-            let a = $1.head;
+            let a2 = $1.head;
             let b = $2.head;
-            return new Some(label(a, b));
+            return new Some(label(a2, b));
           } else {
-            let a = $2.head;
+            let a2 = $2.head;
             let b = $3.head;
-            return new Some(label(a, b));
+            return new Some(label(a2, b));
           }
         }
       }
@@ -6280,13 +7983,13 @@ function ruler(ticks, min_output, max_output) {
     let place_bar = _block;
     return new Ruler(place_point, place_point, place_bar, 10);
   } else {
-    let values2 = ticks.values;
+    let values3 = ticks.values;
     let space = max_output - min_output;
-    let step = divideFloat(space, identity(length(values2)));
+    let step = divideFloat(space, identity(length(values3)));
     let _block;
     {
       let acc = [min_output, make()];
-      _block = fold2(values2, acc, (_use0, value) => {
+      _block = fold2(values3, acc, (_use0, value) => {
         let bin_start = _use0[0];
         let bins = _use0[1];
         let bin_end = bin_start + step;
@@ -6364,16 +8067,16 @@ function rect(attrs) {
 function g(attrs, children) {
   return namespaced(namespace, "g", attrs, children);
 }
-function path(attrs) {
+function path3(attrs) {
   return namespaced(namespace, "path", attrs, empty_list);
 }
-function text4(attrs, content) {
+function text6(attrs, content) {
   return namespaced(namespace, "text", attrs, prepend(text2(content), List$Empty$const));
 }
 
 // build/dev/javascript/gerbil/gerbil/internal/svg_attribute.mjs
-function view_box(x0, y0, width, height) {
-  return attribute2("viewBox", float_to_string(x0) + " " + float_to_string(y0) + " " + float_to_string(width) + " " + float_to_string(height));
+function view_box(x0, y0, width2, height2) {
+  return attribute2("viewBox", float_to_string(x0) + " " + float_to_string(y0) + " " + float_to_string(width2) + " " + float_to_string(height2));
 }
 function x1(value) {
   return attribute2("x1", float_to_string(value));
@@ -6387,7 +8090,7 @@ function x2(value) {
 function y2(value) {
   return attribute2("y2", float_to_string(value));
 }
-function stroke(colour) {
+function stroke2(colour) {
   return attribute2("stroke", colour);
 }
 function stroke_width(value) {
@@ -6432,22 +8135,22 @@ function stroke_linecap(value) {
 function font_size(size3) {
   return attribute2("font-size", float_to_string(size3));
 }
-function width(width2) {
-  return attribute2("width", float_to_string(width2));
+function width2(width3) {
+  return attribute2("width", float_to_string(width3));
 }
-function height(height2) {
-  return attribute2("height", float_to_string(height2));
+function height2(height3) {
+  return attribute2("height", float_to_string(height3));
 }
 
 // build/dev/javascript/gerbil/gerbil/chart.mjs
 class Chart extends CustomType {
-  constructor(x3, y3, plots, width2, height2) {
+  constructor(x3, y3, plots, width3, height3) {
     super();
     this.x = x3;
     this.y = y3;
     this.plots = plots;
-    this.width = width2;
-    this.height = height2;
+    this.width = width3;
+    this.height = height3;
   }
 }
 
@@ -6557,7 +8260,7 @@ var tick_overshoot = 8;
 var font = 13;
 var x_label_margin = 6;
 var y_label_margin = 6;
-function new$5(x3, y3) {
+function new$7(x3, y3) {
   return new Chart(x3, y3, List$Empty$const, 500, 250);
 }
 function add5(chart, plot) {
@@ -6592,15 +8295,15 @@ function horizontal_band_element(attributes, from2, to, ruler_y, sizes) {
     _block$1 = sizes.ticks.top;
   }
   let top = _block$1;
-  return g(prepend(class$(horizontal_band_plot_class), attributes), prepend(rect(prepend(y(min(bottom, top)), prepend(x(sizes.ticks.left), prepend(attribute2("opacity", "0.15"), prepend(fill(plot_colour), prepend(height(absolute_value(top - bottom)), prepend(width(sizes.ticks.right - sizes.ticks.left), List$Empty$const))))))), prepend((() => {
+  return g(prepend(class$(horizontal_band_plot_class), attributes), prepend(rect(prepend(y(min2(bottom, top)), prepend(x(sizes.ticks.left), prepend(attribute2("opacity", "0.15"), prepend(fill(plot_colour), prepend(height2(absolute_value(top - bottom)), prepend(width2(sizes.ticks.right - sizes.ticks.left), List$Empty$const))))))), prepend((() => {
     if (to instanceof Some) {
-      return line(prepend(x1(sizes.ticks.left), prepend(y1(top), prepend(x2(sizes.ticks.right), prepend(y2(top), prepend(stroke(plot_colour), prepend(stroke_width("1.5px"), prepend(stroke_linecap("round"), prepend(stroke_dasharray(prepend(4, List$Empty$const)), prepend(fill("none"), List$Empty$const))))))))));
+      return line(prepend(x1(sizes.ticks.left), prepend(y1(top), prepend(x2(sizes.ticks.right), prepend(y2(top), prepend(stroke2(plot_colour), prepend(stroke_width("1.5px"), prepend(stroke_linecap("round"), prepend(stroke_dasharray(prepend(4, List$Empty$const)), prepend(fill("none"), List$Empty$const))))))))));
     } else {
       return none3();
     }
   })(), prepend((() => {
     if (from2 instanceof Some) {
-      return line(prepend(x1(sizes.ticks.left), prepend(y1(bottom), prepend(x2(sizes.ticks.right), prepend(y2(bottom), prepend(stroke(plot_colour), prepend(stroke_width("1.5px"), prepend(stroke_linecap("round"), prepend(stroke_dasharray(prepend(4, List$Empty$const)), prepend(fill("none"), List$Empty$const))))))))));
+      return line(prepend(x1(sizes.ticks.left), prepend(y1(bottom), prepend(x2(sizes.ticks.right), prepend(y2(bottom), prepend(stroke2(plot_colour), prepend(stroke_width("1.5px"), prepend(stroke_linecap("round"), prepend(stroke_dasharray(prepend(4, List$Empty$const)), prepend(fill("none"), List$Empty$const))))))))));
     } else {
       return none3();
     }
@@ -6623,15 +8326,15 @@ function vertical_band_element(attributes, from2, to, ruler_x, sizes) {
     _block$1 = sizes.ticks.right;
   }
   let right = _block$1;
-  return g(prepend(class$(vertical_band_plot_class), attributes), prepend(rect(prepend(x(min(left, right)), prepend(y(sizes.ticks.top), prepend(attribute2("opacity", "0.15"), prepend(fill(plot_colour), prepend(width(absolute_value(right - left)), prepend(height(absolute_value(sizes.chart.bottom - sizes.ticks.top)), List$Empty$const))))))), prepend((() => {
+  return g(prepend(class$(vertical_band_plot_class), attributes), prepend(rect(prepend(x(min2(left, right)), prepend(y(sizes.ticks.top), prepend(attribute2("opacity", "0.15"), prepend(fill(plot_colour), prepend(width2(absolute_value(right - left)), prepend(height2(absolute_value(sizes.chart.bottom - sizes.ticks.top)), List$Empty$const))))))), prepend((() => {
     if (to instanceof Some) {
-      return line(prepend(x1(right), prepend(y1(sizes.ticks.top), prepend(x2(right), prepend(y2(sizes.chart.bottom), prepend(stroke(plot_colour), prepend(stroke_width("1.5px"), prepend(stroke_linecap("round"), prepend(stroke_dasharray(prepend(4, List$Empty$const)), prepend(fill("none"), List$Empty$const))))))))));
+      return line(prepend(x1(right), prepend(y1(sizes.ticks.top), prepend(x2(right), prepend(y2(sizes.chart.bottom), prepend(stroke2(plot_colour), prepend(stroke_width("1.5px"), prepend(stroke_linecap("round"), prepend(stroke_dasharray(prepend(4, List$Empty$const)), prepend(fill("none"), List$Empty$const))))))))));
     } else {
       return none3();
     }
   })(), prepend((() => {
     if (from2 instanceof Some) {
-      return line(prepend(x1(left), prepend(y1(sizes.ticks.top), prepend(x2(left), prepend(y2(sizes.chart.bottom), prepend(stroke(plot_colour), prepend(stroke_width("1.5px"), prepend(stroke_linecap("round"), prepend(stroke_dasharray(prepend(4, List$Empty$const)), prepend(fill("none"), List$Empty$const))))))))));
+      return line(prepend(x1(left), prepend(y1(sizes.ticks.top), prepend(x2(left), prepend(y2(sizes.chart.bottom), prepend(stroke2(plot_colour), prepend(stroke_width("1.5px"), prepend(stroke_linecap("round"), prepend(stroke_dasharray(prepend(4, List$Empty$const)), prepend(fill("none"), List$Empty$const))))))))));
     } else {
       return none3();
     }
@@ -6642,7 +8345,7 @@ function points_element(attributes, points, ruler_x, ruler_y) {
     let x3 = point.x;
     let y3 = point.y;
     let attributes$1 = point.attributes;
-    return circle(prepend(class$(point_class), prepend(cx(ruler_x.place_point(x3)), prepend(cy(ruler_y.place_point(y3)), prepend(fill("white"), prepend(stroke(plot_colour), prepend(stroke_width("2px"), prepend(r(3), attributes$1))))))));
+    return circle(prepend(class$(point_class), prepend(cx(ruler_x.place_point(x3)), prepend(cy(ruler_y.place_point(y3)), prepend(fill("white"), prepend(stroke2(plot_colour), prepend(stroke_width("2px"), prepend(r(3), attributes$1))))))));
   }));
 }
 function line_element(attributes, points, ruler_x, ruler_y) {
@@ -6658,10 +8361,10 @@ function line_element(attributes, points, ruler_x, ruler_y) {
       let y$1 = ruler_y.place_point(y3);
       return float_to_string(x$1) + " " + float_to_string(y$1);
     };
-    let path2 = fold2(rest, "M " + point_to_string(first2), (path3, point) => {
-      return path3 + " L " + point_to_string(point);
+    let path4 = fold2(rest, "M " + point_to_string(first2), (path5, point) => {
+      return path5 + " L " + point_to_string(point);
     });
-    return path(prepend(class$(line_plot_class), prepend(stroke(plot_colour), prepend(stroke_width("2px"), prepend(stroke_linecap("round"), prepend(fill("none"), prepend(d(path2), attributes)))))));
+    return path3(prepend(class$(line_plot_class), prepend(stroke2(plot_colour), prepend(stroke_width("2px"), prepend(stroke_linecap("round"), prepend(fill("none"), prepend(d(path4), attributes)))))));
   }
 }
 function vertical_bars_element(attributes, bars, ruler_x, ruler_y) {
@@ -6675,9 +8378,9 @@ function vertical_bars_element(attributes, bars, ruler_x, ruler_y) {
     let bar_end = $[1];
     let y_start = ruler_y.place_point(end);
     let y_end = ruler_y.place_point(start5);
-    let height2 = absolute_value(y_end - y_start);
-    let width2 = bar_end - bar_start;
-    return rect(prepend(class$(vertical_bar_class), prepend(x(bar_start), prepend(y(min(y_start, y_end)), prepend(fill(plot_colour), prepend(width(width2), prepend(height(height2), prepend(attribute2("rx", "5"), prepend(style(bar_width_css_variable, float_to_string(width2) + "px"), prepend(style(bar_height_css_variable, float_to_string(height2) + "px"), attributes$1))))))))));
+    let height3 = absolute_value(y_end - y_start);
+    let width3 = bar_end - bar_start;
+    return rect(prepend(class$(vertical_bar_class), prepend(x(bar_start), prepend(y(min2(y_start, y_end)), prepend(fill(plot_colour), prepend(width2(width3), prepend(height2(height3), prepend(attribute2("rx", "5"), prepend(style(bar_width_css_variable, float_to_string(width3) + "px"), prepend(style(bar_height_css_variable, float_to_string(height3) + "px"), attributes$1))))))))));
   }));
 }
 function horizontal_bars_element(attributes, bars, ruler_x, ruler_y) {
@@ -6691,9 +8394,9 @@ function horizontal_bars_element(attributes, bars, ruler_x, ruler_y) {
     let bar_end = $[1];
     let x_start = ruler_x.place_point(start5);
     let x_end = ruler_x.place_point(end);
-    let height2 = absolute_value(bar_start - bar_end);
-    let width2 = x_end - x_start;
-    return rect(prepend(class$(horizontal_bar_class), prepend(y(bar_end), prepend(x(x_start), prepend(fill(plot_colour), prepend(height(height2), prepend(width(width2), prepend(style(bar_width_css_variable, float_to_string(width2) + "px"), prepend(style(bar_height_css_variable, float_to_string(height2) + "px"), prepend(attribute2("rx", "5"), attributes$1))))))))));
+    let height3 = absolute_value(bar_start - bar_end);
+    let width3 = x_end - x_start;
+    return rect(prepend(class$(horizontal_bar_class), prepend(y(bar_end), prepend(x(x_start), prepend(fill(plot_colour), prepend(height2(height3), prepend(width2(width3), prepend(style(bar_width_css_variable, float_to_string(width3) + "px"), prepend(style(bar_height_css_variable, float_to_string(height3) + "px"), prepend(attribute2("rx", "5"), attributes$1))))))))));
   }));
 }
 function plot_element(plot, ruler_x, ruler_y, sizes) {
@@ -6748,10 +8451,10 @@ function y_tick_element(y3, sizes) {
   return line(prepend(class$(y_tick_element_class), prepend(x1(sizes.ticks.left), prepend(y1(y3), prepend(x2(sizes.ticks.right), prepend(y2(y3), List$Empty$const))))));
 }
 function y_ticks_element(ticks) {
-  return g(prepend(stroke_linecap("round"), prepend(stroke(y_tick_colour), List$Empty$const)), ticks);
+  return g(prepend(stroke_linecap("round"), prepend(stroke2(y_tick_colour), List$Empty$const)), ticks);
 }
 function y_label_element(y3, label, sizes) {
-  return text4(prepend(class$(y_label_element_class), prepend(x(sizes.y_labels.x), prepend(y(y3), prepend(dominant_baseline("middle"), List$Empty$const)))), label);
+  return text6(prepend(class$(y_label_element_class), prepend(x(sizes.y_labels.x), prepend(y(y3), prepend(dominant_baseline("middle"), List$Empty$const)))), label);
 }
 function map_together_loop(loop$xs, loop$ys, loop$mapper, loop$bs, loop$cs) {
   while (true) {
@@ -6787,10 +8490,10 @@ function x_tick_element(x3, sizes) {
   return line(prepend(class$(x_tick_element_class), prepend(x1(x3), prepend(y1(sizes.ticks.top), prepend(x2(x3), prepend(y2(sizes.ticks.bottom), List$Empty$const))))));
 }
 function x_ticks_element(ticks) {
-  return g(prepend(stroke_linecap("round"), prepend(stroke_dasharray(prepend(2, prepend(3, List$Empty$const))), prepend(stroke(x_tick_colour), List$Empty$const))), ticks);
+  return g(prepend(stroke_linecap("round"), prepend(stroke_dasharray(prepend(2, prepend(3, List$Empty$const))), prepend(stroke2(x_tick_colour), List$Empty$const))), ticks);
 }
 function x_label_element(x3, label, sizes) {
-  return text4(prepend(class$(x_label_element_class), prepend(x(x3), prepend(y(sizes.x_labels.y), prepend(dominant_baseline("hanging"), List$Empty$const)))), label);
+  return text6(prepend(class$(x_label_element_class), prepend(x(x3), prepend(y(sizes.x_labels.y), prepend(dominant_baseline("hanging"), List$Empty$const)))), label);
 }
 function entirely_numeric(loop$label) {
   while (true) {
@@ -6854,8 +8557,8 @@ function guess_label_length(label, font2) {
   }
 }
 function sizes(longest_y_label, first_x_label, last_x_label, x3, y3, chart) {
-  let width2 = identity(chart.width);
-  let height2 = identity(chart.height);
+  let width3 = identity(chart.width);
+  let height3 = identity(chart.height);
   let x_labels = has_labels(x3);
   let y_categorical = is_categorical(y3);
   let x_categorical = is_categorical(x3);
@@ -6872,7 +8575,7 @@ function sizes(longest_y_label, first_x_label, last_x_label, x3, y3, chart) {
       let y_label_length = guess_label_length(longest_y_label, font);
       let x_label_length = guess_label_length(first_x_label, font);
       let overflow_to_the_left = x_label_length / 2 - tick_overshoot;
-      _block = max(overflow_to_the_left, y_label_length);
+      _block = max2(overflow_to_the_left, y_label_length);
     }
   }
   let y_labels_gutter = _block;
@@ -6894,19 +8597,19 @@ function sizes(longest_y_label, first_x_label, last_x_label, x3, y3, chart) {
   let x_labels_gutter = _block$2;
   let _block$3;
   if (x_labels) {
-    _block$3 = height2 - max(x_labels_gutter + x_label_margin, tick_overshoot);
+    _block$3 = height3 - max2(x_labels_gutter + x_label_margin, tick_overshoot);
   } else {
-    _block$3 = height2 - tick_overshoot;
+    _block$3 = height3 - tick_overshoot;
   }
   let chart_bottom = _block$3;
   let chart_top = tick_overshoot;
   let _block$4;
   let $2 = !x_labels || x_categorical;
   if ($2) {
-    _block$4 = width2 - tick_overshoot;
+    _block$4 = width3 - tick_overshoot;
   } else {
     let label_size = guess_label_length(last_x_label, font);
-    _block$4 = width2 - max(tick_overshoot, label_size / 2);
+    _block$4 = width3 - max2(tick_overshoot, label_size / 2);
   }
   let chart_right = _block$4;
   let _block$5;
@@ -7067,10 +8770,10 @@ function to_svg(chart) {
   let x3 = chart.x;
   let y3 = chart.y;
   let plots = chart.plots;
-  let width2 = chart.width;
-  let height2 = chart.height;
-  let width$1 = identity(width2);
-  let height$1 = identity(height2);
+  let width3 = chart.width;
+  let height3 = chart.height;
+  let width$1 = identity(width3);
+  let height$1 = identity(height3);
   let $ = unzip_plots(plots);
   let xs = $[0];
   let ys = $[1];
@@ -7147,84 +8850,7 @@ function to_svg(chart) {
   });
 }
 
-// build/dev/javascript/lustre/lustre/event.mjs
-function on(name, handler) {
-  return event(name, map3(handler, (message) => {
-    return new Handler(false, false, message);
-  }), empty_list, never, never, 0, 0);
-}
-function on_click(message) {
-  return on("click", success(message));
-}
-function on_input(message) {
-  return on("input", subfield(prepend("target", prepend("value", List$Empty$const)), string, (value) => {
-    return success(message(value));
-  }));
-}
-
-// build/dev/javascript/aol/shared.mjs
-function one_problem(btn, txt, viz) {
-  return div(prepend(style("width", "500px"), prepend(style("padding", "10px"), List$Empty$const)), prepend(div(List$Empty$const, prepend(btn, prepend((() => {
-    if (txt instanceof Some) {
-      let txt$1 = txt[0];
-      return span(List$Empty$const, prepend(text3(txt$1), List$Empty$const));
-    } else {
-      return none3();
-    }
-  })(), List$Empty$const))), prepend(viz, List$Empty$const)));
-}
-function problem(day, button_a, answer_a, viz_a, button_b, answer_b, viz_b, help_text, input) {
-  return div(prepend(style("min-height", "450px"), List$Empty$const), prepend(h3(List$Empty$const, prepend(text3(day), List$Empty$const)), prepend(div(List$Empty$const, prepend((() => {
-    if (help_text instanceof Ok) {
-      let help_text$1 = help_text[0];
-      return text3(help_text$1);
-    } else {
-      let help_text$1 = help_text[0];
-      return text3(help_text$1);
-    }
-  })(), List$Empty$const)), prepend(div(prepend(style("display", "flex"), prepend(style("flex-wrap", "wrap"), List$Empty$const)), prepend(input, prepend(one_problem(button_a, answer_a, viz_a), prepend(one_problem(button_b, answer_b, viz_b), List$Empty$const)))), List$Empty$const))));
-}
-function problem_input(user_type, user_text) {
-  return textarea(prepend(on_input(user_type), prepend(style("width", "100px"), prepend(style("height", "200px"), List$Empty$const))), user_text);
-}
-function solve_btn(user_click, btn_text, help_text) {
-  return button(prepend(disabled((() => {
-    if (help_text instanceof Ok) {
-      return false;
-    } else {
-      return true;
-    }
-  })()), prepend(style("padding", "5px"), prepend(style("margin", "5px"), prepend(on_click(user_click), List$Empty$const)))), prepend(text3(btn_text), List$Empty$const));
-}
-
-// build/dev/javascript/aol/tick_ffi.mjs
-function set_timeout(callback, ms) {
-  setTimeout(callback, ms);
-}
-
-// build/dev/javascript/aol/tick.mjs
-function delay(millisec, msg) {
-  return from((dispatch2) => {
-    return set_timeout(() => {
-      return dispatch2(msg);
-    }, millisec);
-  });
-}
-
 // build/dev/javascript/aol/sln1.mjs
-class Model extends CustomType {
-  constructor(input, help_text, problem1a, answer1a, a_on_tick_index, problem1b, answer1b, b_on_tick_index) {
-    super();
-    this.input = input;
-    this.help_text = help_text;
-    this.problem1a = problem1a;
-    this.answer1a = answer1a;
-    this.a_on_tick_index = a_on_tick_index;
-    this.problem1b = problem1b;
-    this.answer1b = answer1b;
-    this.b_on_tick_index = b_on_tick_index;
-  }
-}
 class Problem1 extends CustomType {
   constructor(from2, into) {
     super();
@@ -7232,40 +8858,13 @@ class Problem1 extends CustomType {
     this.into = into;
   }
 }
-class UserInputProblem1 extends CustomType {
-  constructor($0) {
-    super();
-    this[0] = $0;
-  }
+class Highest extends CustomType {
 }
-class UserClickProblem1 extends CustomType {
-  constructor($0) {
-    super();
-    this[0] = $0;
-  }
+var SolveFor$Highest$const = new Highest;
+class Lowest extends CustomType {
 }
-class SolveProblem1 extends CustomType {
-  constructor(part, tick2) {
-    super();
-    this.part = part;
-    this.tick = tick2;
-  }
-}
-class TimerTick extends CustomType {
-  constructor(millisec, index2) {
-    super();
-    this.millisec = millisec;
-    this.index = index2;
-  }
-}
-class A extends CustomType {
-}
-var Part$A$const = new A;
-class B extends CustomType {
-}
-var Part$B$const = new B;
-function init() {
-  return new Model(`57
+var SolveFor$Lowest$const = new Lowest;
+var example = `57
 57
 55
 57
@@ -7285,188 +8884,76 @@ function init() {
 76
 43
 43
-76`, new Ok("paste input here"), Option$None$const, Option$None$const, 0, Option$None$const, Option$None$const, 0);
+76`;
+function new_problem_and_tick(input) {
+  return [
+    new Some(new Problem1(input, make())),
+    divideInt(1e4, max(length(input), 5))
+  ];
 }
-function solve1b(model, tick2) {
-  let $ = model.b_on_tick_index === tick2.index;
-  if ($) {
-    let $1 = model.problem1b;
-    if ($1 instanceof Some) {
-      let nums = $1[0];
-      let $2 = nums.from;
-      if ($2 instanceof Empty) {
-        let _block;
-        let _pipe = nums.into;
-        let _pipe$1 = to_list(_pipe);
-        _block = sort(_pipe$1, (a, b) => {
-          return compare(a[1], b[1]);
-        });
-        let num_counts = _block;
-        let _block$1;
-        if (num_counts instanceof Empty) {
-          _block$1 = "need at least 3 unique ids";
-        } else {
-          let $3 = num_counts.tail;
-          if ($3 instanceof Empty) {
-            _block$1 = "need at least 3 unique ids";
-          } else {
-            let $4 = $3.tail;
-            if ($4 instanceof Empty) {
-              _block$1 = "need at least 3 unique ids";
-            } else {
-              let a = num_counts.head;
-              let b = $3.head;
-              let c = $4.head;
-              _block$1 = "answer: " + to_string(a[0]) + " * " + to_string(b[0]) + " * " + to_string(c[0]) + " = " + to_string(a[0] * b[0] * c[0]);
-            }
-          }
-        }
-        let answer = _block$1;
-        let model$1 = new Model(model.input, model.help_text, model.problem1a, model.answer1a, model.a_on_tick_index, model.problem1b, new Some(answer), model.b_on_tick_index);
-        return [model$1, none2()];
-      } else {
-        let num = $2.head;
-        let rest = $2.tail;
-        let _block;
-        let $3 = (() => {
-          let _pipe = nums.into;
-          return get(_pipe, num);
-        })();
-        if ($3 instanceof Ok) {
-          let count = $3[0];
-          let _pipe = nums.into;
-          _block = insert(_pipe, num, count + 1);
-        } else {
-          let _pipe = nums.into;
-          _block = insert(_pipe, num, 1);
-        }
-        let into = _block;
-        let model$1 = new Model(model.input, model.help_text, model.problem1a, model.answer1a, model.a_on_tick_index, new Some(new Problem1(rest, into)), model.answer1b, model.b_on_tick_index);
-        let next_tick = delay(tick2.millisec, new SolveProblem1(Part$B$const, tick2));
-        return [model$1, next_tick];
-      }
-    } else {
-      return [model, none2()];
-    }
-  } else {
-    return [model, none2()];
-  }
-}
-function start_solving_1b(model, nums) {
-  let tick_ms = divideInt(1e4, max2(length(nums), 5));
-  let model$1 = new Model(model.input, model.help_text, model.problem1a, model.answer1a, model.a_on_tick_index, new Some(new Problem1(nums, make())), model.answer1b, model.b_on_tick_index + 1);
-  return solve1b(model$1, new TimerTick(tick_ms, model$1.b_on_tick_index));
-}
-function parse_input(model, start5) {
-  let $ = (() => {
-    let _pipe = model.input;
-    let _pipe$1 = trim(_pipe);
-    let _pipe$2 = split2(_pipe$1, `
-`);
-    let _pipe$3 = filter(_pipe$2, (s) => {
-      return s !== "";
+function solve(nums, part_wants) {
+  let $ = nums.from;
+  if ($ instanceof Empty) {
+    let _block;
+    let _pipe = nums.into;
+    let _pipe$1 = to_list(_pipe);
+    _block = sort(_pipe$1, (a2, b) => {
+      return compare(a2[1], b[1]);
     });
-    let _pipe$4 = map2(_pipe$3, parse_int);
-    return all(_pipe$4);
-  })();
-  if ($ instanceof Ok) {
-    let nums = $[0];
-    let model$1 = new Model(model.input, new Ok("paste input here"), model.problem1a, model.answer1a, model.a_on_tick_index, model.problem1b, model.answer1b, model.b_on_tick_index);
-    return start5(model$1, nums);
-  } else {
-    let model$1 = new Model(model.input, new Error("invalid input"), model.problem1a, model.answer1a, model.a_on_tick_index, model.problem1b, model.answer1b, model.b_on_tick_index);
-    return [model$1, none2()];
-  }
-}
-function solve1a(model, tick2) {
-  let $ = model.a_on_tick_index === tick2.index;
-  if ($) {
-    let $1 = model.problem1a;
-    if ($1 instanceof Some) {
-      let nums = $1[0];
-      let $2 = nums.from;
-      if ($2 instanceof Empty) {
-        let _block;
-        let _pipe = nums.into;
-        let _pipe$1 = to_list(_pipe);
-        let _pipe$2 = sort(_pipe$1, (a, b) => {
-          return compare(a[1], b[1]);
-        });
-        _block = reverse(_pipe$2);
-        let num_counts = _block;
-        let _block$1;
-        if (num_counts instanceof Empty) {
-          _block$1 = "need at least 3 unique ids";
-        } else {
-          let $3 = num_counts.tail;
-          if ($3 instanceof Empty) {
-            _block$1 = "need at least 3 unique ids";
-          } else {
-            let $4 = $3.tail;
-            if ($4 instanceof Empty) {
-              _block$1 = "need at least 3 unique ids";
-            } else {
-              let a = num_counts.head;
-              let b = $3.head;
-              let c = $4.head;
-              _block$1 = "answer: " + to_string(a[0]) + " * " + to_string(b[0]) + " * " + to_string(c[0]) + " = " + to_string(a[0] * b[0] * c[0]);
-            }
-          }
-        }
-        let answer = _block$1;
-        let model$1 = new Model(model.input, model.help_text, model.problem1a, new Some(answer), model.a_on_tick_index, model.problem1b, model.answer1b, model.b_on_tick_index);
-        return [model$1, none2()];
+    let num_counts = _block;
+    let _block$1;
+    if (part_wants instanceof Highest) {
+      _block$1 = reverse(num_counts);
+    } else {
+      _block$1 = num_counts;
+    }
+    let num_counts$1 = _block$1;
+    let _block$2;
+    if (num_counts$1 instanceof Empty) {
+      _block$2 = "need at least 3 unique ids";
+    } else {
+      let $1 = num_counts$1.tail;
+      if ($1 instanceof Empty) {
+        _block$2 = "need at least 3 unique ids";
       } else {
-        let num = $2.head;
-        let rest = $2.tail;
-        let _block;
-        let $3 = (() => {
-          let _pipe = nums.into;
-          return get(_pipe, num);
-        })();
-        if ($3 instanceof Ok) {
-          let count = $3[0];
-          let _pipe = nums.into;
-          _block = insert(_pipe, num, count + 1);
+        let $2 = $1.tail;
+        if ($2 instanceof Empty) {
+          _block$2 = "need at least 3 unique ids";
         } else {
-          let _pipe = nums.into;
-          _block = insert(_pipe, num, 1);
+          let a2 = num_counts$1.head;
+          let b = $1.head;
+          let c = $2.head;
+          _block$2 = "answer: " + to_string(a2[0]) + " * " + to_string(b[0]) + " * " + to_string(c[0]) + " = " + to_string(a2[0] * b[0] * c[0]);
         }
-        let into = _block;
-        let model$1 = new Model(model.input, model.help_text, new Some(new Problem1(rest, into)), model.answer1a, model.a_on_tick_index, model.problem1b, model.answer1b, model.b_on_tick_index);
-        let next_tick = delay(tick2.millisec, new SolveProblem1(Part$A$const, tick2));
-        return [model$1, next_tick];
       }
-    } else {
-      return [model, none2()];
     }
+    let answer = _block$2;
+    return new Ok(answer);
   } else {
-    return [model, none2()];
+    let num = $.head;
+    let rest = $.tail;
+    let _block;
+    let $1 = (() => {
+      let _pipe = nums.into;
+      return get(_pipe, num);
+    })();
+    if ($1 instanceof Ok) {
+      let count = $1[0];
+      let _pipe = nums.into;
+      _block = insert(_pipe, num, count + 1);
+    } else {
+      let _pipe = nums.into;
+      _block = insert(_pipe, num, 1);
+    }
+    let into = _block;
+    return new Error(new Problem1(rest, into));
   }
 }
-function start_solving_1a(model, nums) {
-  let tick_ms = divideInt(1e4, max2(length(nums), 5));
-  let model$1 = new Model(model.input, model.help_text, new Some(new Problem1(nums, make())), model.answer1a, model.a_on_tick_index + 1, model.problem1b, model.answer1b, model.b_on_tick_index);
-  return solve1a(model$1, new TimerTick(tick_ms, model$1.a_on_tick_index));
+function solve_a(nums) {
+  return solve(nums, SolveFor$Highest$const);
 }
-function update3(model, message) {
-  if (message instanceof UserInputProblem1) {
-    let input = message[0];
-    let model$1 = new Model(input, model.help_text, Option$None$const, Option$None$const, model.a_on_tick_index + 1, Option$None$const, Option$None$const, model.b_on_tick_index + 1);
-    return parse_input(model$1, start_solving_1a);
-  } else if (message instanceof UserClickProblem1) {
-    if (message[0] instanceof A) {
-      return parse_input(model, start_solving_1a);
-    } else {
-      return parse_input(model, start_solving_1b);
-    }
-  } else if (message.part instanceof A) {
-    let tick2 = message.tick;
-    return solve1a(model, tick2);
-  } else {
-    let tick2 = message.tick;
-    return solve1b(model, tick2);
-  }
+function solve_b(nums) {
+  return solve(nums, SolveFor$Lowest$const);
 }
 function viz_1a(problem1a) {
   if (problem1a instanceof Some) {
@@ -7479,8 +8966,8 @@ function viz_1a(problem1a) {
     let $ = problem1a$1.from;
     if ($ instanceof Empty) {
       let _pipe$12 = count_list;
-      let _pipe$22 = sort(_pipe$12, (a, b) => {
-        return compare(a[1], b[1]);
+      let _pipe$22 = sort(_pipe$12, (a2, b) => {
+        return compare(a2[1], b[1]);
       });
       let _pipe$32 = reverse(_pipe$22);
       _block$1 = take(_pipe$32, 3);
@@ -7488,13 +8975,13 @@ function viz_1a(problem1a) {
       _block$1 = List$Empty$const;
     }
     let most_common_ids = _block$1;
-    let highest_count = max3(count_list, (a, b) => {
-      return compare(a[1], b[1]);
+    let highest_count = max3(count_list, (a2, b) => {
+      return compare(a2[1], b[1]);
     });
     let _block$2;
     if (highest_count instanceof Ok) {
       let highest_count$1 = highest_count[0];
-      _block$2 = max2(10, highest_count$1[1]);
+      _block$2 = max(10, highest_count$1[1]);
     } else {
       _block$2 = 10;
     }
@@ -7594,7 +9081,7 @@ function viz_1a(problem1a) {
       }
     }
     let x_axis = _block$4;
-    let _pipe$2 = new$5(x_axis, (() => {
+    let _pipe$2 = new$7(x_axis, (() => {
       let _pipe$22 = int4();
       return max4(_pipe$22, max_y);
     })());
@@ -7615,21 +9102,21 @@ function viz_1b(problem1b) {
     let $ = problem1b$1.from;
     if ($ instanceof Empty) {
       let _pipe$12 = count_list;
-      let _pipe$22 = sort(_pipe$12, (a, b) => {
-        return compare(a[1], b[1]);
+      let _pipe$22 = sort(_pipe$12, (a2, b) => {
+        return compare(a2[1], b[1]);
       });
       _block$1 = take(_pipe$22, 3);
     } else {
       _block$1 = List$Empty$const;
     }
     let least_common_ids = _block$1;
-    let highest_count = max3(count_list, (a, b) => {
-      return compare(a[1], b[1]);
+    let highest_count = max3(count_list, (a2, b) => {
+      return compare(a2[1], b[1]);
     });
     let _block$2;
     if (highest_count instanceof Ok) {
       let highest_count$1 = highest_count[0];
-      _block$2 = max2(10, highest_count$1[1]);
+      _block$2 = max(10, highest_count$1[1]);
     } else {
       _block$2 = 10;
     }
@@ -7729,7 +9216,7 @@ function viz_1b(problem1b) {
       }
     }
     let x_axis = _block$4;
-    let _pipe$2 = new$5(x_axis, (() => {
+    let _pipe$2 = new$7(x_axis, (() => {
       let _pipe$22 = int4();
       return max4(_pipe$22, max_y);
     })());
@@ -7739,18 +9226,17 @@ function viz_1b(problem1b) {
     return none3();
   }
 }
-function view(model) {
-  return problem("Day 1", solve_btn(new UserClickProblem1(Part$A$const), "Most common IDs", model.help_text), model.answer1a, viz_1a(model.problem1a), solve_btn(new UserClickProblem1(Part$B$const), "Least common IDs", model.help_text), model.answer1b, viz_1b(model.problem1b), model.help_text, problem_input((var0) => {
-    return new UserInputProblem1(var0);
-  }, model.input));
-}
-
-// build/dev/javascript/aol/restart_animation_ffi.mjs
-function restart(elt_id) {
-  document.getElementById(elt_id)?.getAnimations().forEach((a) => {
-    a.cancel();
-    a.play();
+function parse2(input) {
+  let _pipe = input;
+  let _pipe$1 = trim(_pipe);
+  let _pipe$2 = split2(_pipe$1, `
+`);
+  let _pipe$3 = filter(_pipe$2, (s) => {
+    return s !== "";
   });
+  let _pipe$4 = map2(_pipe$3, parse_int);
+  let _pipe$5 = all(_pipe$4);
+  return replace_error(_pipe$5, "invalid input");
 }
 
 // build/dev/javascript/aol/sln2.mjs
@@ -7772,75 +9258,18 @@ var Letter$Bl$const = new Bl;
 class V extends CustomType {
 }
 var Letter$V$const = new V;
-class Model2 extends CustomType {
-  constructor(input, tick_duration_ms, help_text, problem_a, answer_a, a_on_tick_index, problem_b, answer_b, b_on_tick_index) {
-    super();
-    this.input = input;
-    this.tick_duration_ms = tick_duration_ms;
-    this.help_text = help_text;
-    this.problem_a = problem_a;
-    this.answer_a = answer_a;
-    this.a_on_tick_index = a_on_tick_index;
-    this.problem_b = problem_b;
-    this.answer_b = answer_b;
-    this.b_on_tick_index = b_on_tick_index;
-  }
-}
 class Problem extends CustomType {
-  constructor(travel_to, total_distance, curr_letter) {
+  constructor(travel_to, total_distance, curr_letter, tick_duration_ms) {
     super();
     this.travel_to = travel_to;
     this.total_distance = total_distance;
     this.curr_letter = curr_letter;
+    this.tick_duration_ms = tick_duration_ms;
   }
 }
-class UserInputProblem extends CustomType {
-  constructor($0) {
-    super();
-    this[0] = $0;
-  }
-}
-class UserClickProblem extends CustomType {
-  constructor($0) {
-    super();
-    this[0] = $0;
-  }
-}
-class SolveProblem extends CustomType {
-  constructor(part, tick2) {
-    super();
-    this.part = part;
-    this.tick = tick2;
-  }
-}
-class TimerTick2 extends CustomType {
-  constructor(millisec, index2) {
-    super();
-    this.millisec = millisec;
-    this.index = index2;
-  }
-}
-class A2 extends CustomType {
-}
-var Part$A$const2 = new A2;
-class B2 extends CustomType {
-}
-var Part$B$const2 = new B2;
-class Done extends CustomType {
-  constructor($0) {
-    super();
-    this[0] = $0;
-  }
-}
-
-class Continue extends CustomType {
-  constructor($0) {
-    super();
-    this[0] = $0;
-  }
-}
-var anim_b = "2b";
 var anim_a = "2a";
+var anim_b = "2b";
+var example2 = "groovyyoyo";
 function to_letter(s) {
   if (s === "r") {
     return new Ok(Letter$R$const);
@@ -7873,68 +9302,13 @@ function to_color(l) {
     return "\uD83D\uDFEA";
   }
 }
-function init2() {
-  return new Model2("groovyyoyo", 12345, new Ok("paste input here"), Option$None$const, Option$None$const, 0, Option$None$const, Option$None$const, 0);
-}
-function actual_sln(problem2) {
-  let $ = problem2.travel_to;
-  if ($ instanceof Empty) {
-    return new Done("answer: " + to_string(problem2.total_distance));
-  } else {
-    let to_letter$1 = $.head;
-    let to_rest = $.tail;
-    let _block;
-    let $1 = isEqual(to_letter$1, problem2.curr_letter);
-    if ($1) {
-      _block = to_rest;
-    } else {
-      _block = problem2.travel_to;
-    }
-    let travel_to = _block;
-    let _block$1;
-    let $2 = problem2.curr_letter;
-    if ($2 instanceof R) {
-      _block$1 = Letter$O$const;
-    } else if ($2 instanceof O) {
-      _block$1 = Letter$Y$const;
-    } else if ($2 instanceof Y) {
-      _block$1 = Letter$G$const;
-    } else if ($2 instanceof G) {
-      _block$1 = Letter$Bl$const;
-    } else if ($2 instanceof Bl) {
-      _block$1 = Letter$V$const;
-    } else {
-      _block$1 = Letter$R$const;
-    }
-    let curr_letter = _block$1;
-    let total_distance = problem2.total_distance + 1;
-    let problem$1 = new Problem(travel_to, total_distance, curr_letter);
-    return new Continue(problem$1);
-  }
-}
-function solveb(model, tick2) {
-  let $ = model.b_on_tick_index === tick2.index;
-  if ($) {
-    let $1 = model.problem_b;
-    if ($1 instanceof Some) {
-      let letters = $1[0];
-      let $2 = actual_sln(letters);
-      if ($2 instanceof Done) {
-        let answer = $2[0];
-        let model$1 = new Model2(model.input, model.tick_duration_ms, model.help_text, model.problem_a, model.answer_a, model.a_on_tick_index, model.problem_b, new Some(answer), model.b_on_tick_index);
-        return [model$1, none2()];
-      } else {
-        let problem_b = $2[0];
-        let model$1 = new Model2(model.input, model.tick_duration_ms, model.help_text, model.problem_a, model.answer_a, model.a_on_tick_index, new Some(problem_b), model.answer_b, model.b_on_tick_index);
-        let next_tick = delay(tick2.millisec, new SolveProblem(Part$B$const2, tick2));
-        return [model$1, next_tick];
-      }
-    } else {
-      return [model, none2()];
-    }
-  } else {
-    return [model, none2()];
-  }
+function parse_a(input) {
+  let _pipe = input;
+  let _pipe$1 = trim(_pipe);
+  let _pipe$2 = graphemes(_pipe$1);
+  let _pipe$3 = map2(_pipe$2, to_letter);
+  let _pipe$4 = all(_pipe$3);
+  return replace_error(_pipe$4, "invalid input");
 }
 function get_first(loop$items, loop$find) {
   while (true) {
@@ -8016,7 +9390,7 @@ function rearrange_chars(letters) {
         _block$2 = 0;
       }
       let num = _block$2;
-      return repeat(char, num);
+      return repeat2(char, num);
     });
     _block$1 = flatten(_pipe);
     let rearranged = _block$1;
@@ -8025,120 +9399,82 @@ function rearrange_chars(letters) {
     return new Error("no chars?? dont think this should ever happen, given we dont take empty list and must have roygbv but whatever");
   }
 }
-function start_solving_b(model, letters) {
-  let tick_ms = divideInt(1e4, max2(length(letters) * 5, 5));
-  let _block;
-  if (letters instanceof Empty) {
-    _block = new Ok(List$Empty$const);
-  } else {
-    _block = rearrange_chars(letters);
-  }
-  let letters$1 = _block;
-  if (letters$1 instanceof Ok) {
-    let letters$2 = letters$1[0];
-    let model$1 = new Model2(model.input, tick_ms, model.help_text, model.problem_a, model.answer_a, model.a_on_tick_index, new Some(new Problem(letters$2, 0, Letter$O$const)), model.answer_b, model.b_on_tick_index + 1);
-    restart("2b");
-    return solveb(model$1, new TimerTick2(tick_ms, model$1.b_on_tick_index));
-  } else {
-    let err = letters$1[0];
-    let model$1 = new Model2(model.input, model.tick_duration_ms, new Error(err), model.problem_a, model.answer_a, model.a_on_tick_index, model.problem_b, model.answer_b, model.b_on_tick_index);
-    return [model$1, none2()];
-  }
+function parse_b(input) {
+  let _pipe = input;
+  let _pipe$1 = parse_a(_pipe);
+  let _pipe$2 = map4(_pipe$1, rearrange_chars);
+  return flatten2(_pipe$2);
 }
-function parse_input2(model, start5) {
-  let $ = (() => {
-    let _pipe = model.input;
-    let _pipe$1 = trim(_pipe);
-    let _pipe$2 = graphemes(_pipe$1);
-    let _pipe$3 = map2(_pipe$2, to_letter);
-    return all(_pipe$3);
-  })();
-  if ($ instanceof Ok) {
-    let nums = $[0];
-    let model$1 = new Model2(model.input, model.tick_duration_ms, new Ok("paste input here"), model.problem_a, model.answer_a, model.a_on_tick_index, model.problem_b, model.answer_b, model.b_on_tick_index);
-    return start5(model$1, nums);
-  } else {
-    let model$1 = new Model2(model.input, model.tick_duration_ms, new Error("invalid input"), model.problem_a, model.answer_a, model.a_on_tick_index, model.problem_b, model.answer_b, model.b_on_tick_index);
-    return [model$1, none2()];
-  }
+function new_problem_and_tick2(input) {
+  let tick_duration_ms = divideInt(1e4, max(length(input) * 5, 5));
+  return [
+    new Some(new Problem(input, 0, Letter$O$const, tick_duration_ms)),
+    tick_duration_ms
+  ];
 }
-function solvea(model, tick2) {
-  let $ = model.a_on_tick_index === tick2.index;
-  if ($) {
-    let $1 = model.problem_a;
-    if ($1 instanceof Some) {
-      let letters = $1[0];
-      let $2 = actual_sln(letters);
-      if ($2 instanceof Done) {
-        let answer = $2[0];
-        let model$1 = new Model2(model.input, model.tick_duration_ms, model.help_text, model.problem_a, new Some(answer), model.a_on_tick_index, model.problem_b, model.answer_b, model.b_on_tick_index);
-        return [model$1, none2()];
-      } else {
-        let problem_a = $2[0];
-        let model$1 = new Model2(model.input, model.tick_duration_ms, model.help_text, new Some(problem_a), model.answer_a, model.a_on_tick_index, model.problem_b, model.answer_b, model.b_on_tick_index);
-        let next_tick = delay(tick2.millisec, new SolveProblem(Part$A$const2, tick2));
-        return [model$1, next_tick];
-      }
+function solve2(problem) {
+  let $ = problem.travel_to;
+  if ($ instanceof Empty) {
+    return new Ok("answer: " + to_string(problem.total_distance));
+  } else {
+    let to_letter$1 = $.head;
+    let to_rest = $.tail;
+    let _block;
+    let $1 = isEqual(to_letter$1, problem.curr_letter);
+    if ($1) {
+      _block = to_rest;
     } else {
-      return [model, none2()];
+      _block = problem.travel_to;
     }
-  } else {
-    return [model, none2()];
-  }
-}
-function start_solving_a(model, letters) {
-  let tick_ms = divideInt(1e4, max2(length(letters) * 5, 5));
-  let model$1 = new Model2(model.input, tick_ms, model.help_text, new Some(new Problem(letters, 0, Letter$O$const)), model.answer_a, model.a_on_tick_index + 1, model.problem_b, model.answer_b, model.b_on_tick_index);
-  restart("2a");
-  return solvea(model$1, new TimerTick2(tick_ms, model$1.a_on_tick_index));
-}
-function update4(model, message) {
-  if (message instanceof UserInputProblem) {
-    let input = message[0];
-    let model$1 = new Model2(input, model.tick_duration_ms, model.help_text, Option$None$const, Option$None$const, model.a_on_tick_index + 1, Option$None$const, Option$None$const, model.b_on_tick_index + 1);
-    return parse_input2(model$1, start_solving_a);
-  } else if (message instanceof UserClickProblem) {
-    if (message[0] instanceof A2) {
-      return parse_input2(model, start_solving_a);
+    let travel_to = _block;
+    let _block$1;
+    let $2 = problem.curr_letter;
+    if ($2 instanceof R) {
+      _block$1 = Letter$O$const;
+    } else if ($2 instanceof O) {
+      _block$1 = Letter$Y$const;
+    } else if ($2 instanceof Y) {
+      _block$1 = Letter$G$const;
+    } else if ($2 instanceof G) {
+      _block$1 = Letter$Bl$const;
+    } else if ($2 instanceof Bl) {
+      _block$1 = Letter$V$const;
     } else {
-      return parse_input2(model, start_solving_b);
+      _block$1 = Letter$R$const;
     }
-  } else if (message.part instanceof A2) {
-    let tick2 = message.tick;
-    return solvea(model, tick2);
-  } else {
-    let tick2 = message.tick;
-    return solveb(model, tick2);
+    let curr_letter = _block$1;
+    let total_distance = problem.total_distance + 1;
+    return new Error(new Problem(travel_to, total_distance, curr_letter, problem.tick_duration_ms));
   }
 }
 function robot_thought(contents) {
   return div(prepend(style("position", "relative"), prepend(style("display", "inline-block"), List$Empty$const)), prepend(span(prepend(style("font-size", "8em"), List$Empty$const), prepend(text3("\uD83D\uDCAD"), List$Empty$const)), prepend(span(prepend(style("font-size", "1.3em"), prepend(style("position", "absolute"), prepend(style("top", "40%"), prepend(style("left", "0%"), prepend(style("width", "100%"), prepend(style("text-align", "center"), List$Empty$const)))))), contents), List$Empty$const)));
 }
-function viz(problem_a, tick_duration_ms, animation_id) {
+function viz(problem, animation_id) {
   return div(prepend(style("display", "inline-block"), List$Empty$const), (() => {
-    if (problem_a instanceof Some) {
-      let problem_a$1 = problem_a[0];
-      return prepend(p(List$Empty$const, prepend(text3("distance travelled: " + to_string(problem_a$1.total_distance)), List$Empty$const)), prepend(p(List$Empty$const, prepend(text3("waypoints remaining: " + to_string(length(problem_a$1.travel_to))), List$Empty$const)), (() => {
-        let $ = problem_a$1.travel_to;
+    if (problem instanceof Some) {
+      let problem$1 = problem[0];
+      return prepend(p(List$Empty$const, prepend(text3("distance travelled: " + to_string(problem$1.total_distance)), List$Empty$const)), prepend(p(List$Empty$const, prepend(text3("waypoints remaining: " + to_string(length(problem$1.travel_to))), List$Empty$const)), (() => {
+        let $ = problem$1.travel_to;
         if ($ instanceof Empty) {
           return prepend(div(List$Empty$const, prepend(robot_thought(prepend(span(prepend(style("width", "1.3em"), prepend(style("display", "inline-block"), List$Empty$const)), prepend(text3("⚡"), List$Empty$const)), prepend(span(prepend(style("width", "1.3em"), prepend(style("display", "inline-block"), List$Empty$const)), prepend(text3("\uD83D\uDC11"), List$Empty$const)), List$Empty$const))), prepend(div(prepend(style("width", "1.3em"), List$Empty$const), prepend(text3("\uD83E\uDD16"), List$Empty$const)), List$Empty$const))), List$Empty$const);
         } else {
           return prepend(style2(List$Empty$const, `
             .move-right {
-              animation: slideLeft ` + to_string(tick_duration_ms * 12) + `ms linear infinite;
+              animation: slideRight ` + to_string(problem$1.tick_duration_ms * 12) + `ms linear infinite;
             }
-            @keyframes slideLeft {
+            @keyframes slideRight {
               0% { transform: translateX(0%); }
               100% { transform: translateX(100%); }
             }
           `), prepend(div(prepend(id(animation_id), prepend(class$("move-right"), List$Empty$const)), prepend(robot_thought((() => {
-            let _pipe = problem_a$1.travel_to;
+            let _pipe = problem$1.travel_to;
             let _pipe$1 = take(_pipe, 3);
             return map2(_pipe$1, (emoji) => {
               return span(prepend(style("width", "1.3em"), prepend(style("display", "inline-block"), List$Empty$const)), prepend(text3(to_color(emoji)), List$Empty$const));
             });
           })()), prepend(div(prepend(style("width", "1.3em"), List$Empty$const), prepend(text3("\uD83E\uDD16"), List$Empty$const)), List$Empty$const))), prepend(p(prepend(style("white-space", "nowrap"), List$Empty$const), (() => {
-            let _pipe = repeat(prepend(Letter$R$const, prepend(Letter$O$const, prepend(Letter$Y$const, prepend(Letter$G$const, prepend(Letter$Bl$const, prepend(Letter$V$const, List$Empty$const)))))), 2);
+            let _pipe = repeat2(prepend(Letter$R$const, prepend(Letter$O$const, prepend(Letter$Y$const, prepend(Letter$G$const, prepend(Letter$Bl$const, prepend(Letter$V$const, List$Empty$const)))))), 2);
             let _pipe$1 = flatten(_pipe);
             return map2(_pipe$1, (emoji) => {
               return span(prepend(style("width", "1.3em"), prepend(style("display", "inline-block"), List$Empty$const)), prepend(text3(to_color(emoji)), List$Empty$const));
@@ -8151,81 +9487,991 @@ function viz(problem_a, tick_duration_ms, animation_id) {
     }
   })());
 }
-function view2(model) {
-  return problem("Day 2", solve_btn(new UserClickProblem(Part$A$const2), "Find travel distance", model.help_text), model.answer_a, viz(model.problem_a, model.tick_duration_ms, anim_a), solve_btn(new UserClickProblem(Part$B$const2), "Rearrange input to find longest travel distance", model.help_text), model.answer_b, viz(model.problem_b, model.tick_duration_ms, anim_b), model.help_text, problem_input((var0) => {
-    return new UserInputProblem(var0);
-  }, model.input));
+function viz_a(problem) {
+  return viz(problem, anim_a);
+}
+function viz_b(problem) {
+  return viz(problem, anim_b);
+}
+
+// build/dev/javascript/aol/sln3.mjs
+var FILEPATH4 = "src/sln3.gleam";
+
+class PointA extends CustomType {
+  constructor(x3, y3) {
+    super();
+    this.x = x3;
+    this.y = y3;
+  }
+}
+class PointB extends CustomType {
+  constructor(x3, y3) {
+    super();
+    this.x = x3;
+    this.y = y3;
+  }
+}
+class ProblemA extends CustomType {
+  constructor(possible_starting_trees, trees_xy, square_counter, try_square_size, max_x, max_y, last, canvas_size) {
+    super();
+    this.possible_starting_trees = possible_starting_trees;
+    this.trees_xy = trees_xy;
+    this.square_counter = square_counter;
+    this.try_square_size = try_square_size;
+    this.max_x = max_x;
+    this.max_y = max_y;
+    this.last = last;
+    this.canvas_size = canvas_size;
+  }
+}
+class GoodSquare extends CustomType {
+  constructor(top_left, top_right, bottom_right, bottom_left) {
+    super();
+    this.top_left = top_left;
+    this.top_right = top_right;
+    this.bottom_right = bottom_right;
+    this.bottom_left = bottom_left;
+  }
+}
+class ProblemB extends CustomType {
+  constructor(possible_starting_trees, trees_xy, square_counter, try_opposite, max_x, max_y, last_good, last_any, canvas_size) {
+    super();
+    this.possible_starting_trees = possible_starting_trees;
+    this.trees_xy = trees_xy;
+    this.square_counter = square_counter;
+    this.try_opposite = try_opposite;
+    this.max_x = max_x;
+    this.max_y = max_y;
+    this.last_good = last_good;
+    this.last_any = last_any;
+    this.canvas_size = canvas_size;
+  }
+}
+class SquareB extends CustomType {
+  constructor(top_left, top_right, bottom_right, bottom_left) {
+    super();
+    this.top_left = top_left;
+    this.top_right = top_right;
+    this.bottom_right = bottom_right;
+    this.bottom_left = bottom_left;
+  }
+}
+class PointF extends CustomType {
+  constructor(x3, y3) {
+    super();
+    this.x = x3;
+    this.y = y3;
+  }
+}
+var example3 = `#.#.#
+.....
+#.#.#
+.....
+#.#.#`;
+function new_problem_and_tick_a(stuff_idk) {
+  let possible_starting_trees = stuff_idk[0];
+  let trees_xy = stuff_idk[1];
+  let max_x = stuff_idk[2];
+  let max_y = stuff_idk[3];
+  return [
+    new Some(new ProblemA(possible_starting_trees, trees_xy, 0, 0, max_x, max_y, Option$None$const, max(max_x, max_y) * 3 + 150)),
+    min(divideInt(625000, max_x * max_x * max_y * max_y), 1000)
+  ];
+}
+function new_problem_and_tick_b(stuff_idk) {
+  let possible_starting_trees = stuff_idk[0];
+  let trees_xy = stuff_idk[1];
+  let max_x = stuff_idk[2];
+  let max_y = stuff_idk[3];
+  return [
+    new Some(new ProblemB(possible_starting_trees, trees_xy, 0, Option$None$const, max_x, max_y, Option$None$const, Option$None$const, max(max_x, max_y) * 3 + 150)),
+    min(divideInt(625000, max_x * max_x * max_y * max_y), 1000)
+  ];
+}
+function solve_a2(loop$problem) {
+  while (true) {
+    let problem = loop$problem;
+    let $ = problem.possible_starting_trees;
+    if ($ instanceof Empty) {
+      return new Ok("answer: " + to_string(problem.square_counter) + " tree squares");
+    } else {
+      let top_left = $.head;
+      let rest = $.tail;
+      let try_square_size = problem.try_square_size + 1;
+      let bottom_right = new PointA(top_left.x + try_square_size, top_left.y + try_square_size);
+      let $1 = bottom_right.x < problem.max_x && bottom_right.y < problem.max_y;
+      if ($1) {
+        let _block;
+        let $3 = (() => {
+          let _pipe = problem.trees_xy;
+          return contains2(_pipe, new PointA(bottom_right.x, bottom_right.y));
+        })() && (() => {
+          let _pipe = problem.trees_xy;
+          return contains2(_pipe, new PointA(top_left.x, bottom_right.y));
+        })() && (() => {
+          let _pipe = problem.trees_xy;
+          return contains2(_pipe, new PointA(bottom_right.x, top_left.y));
+        })();
+        if ($3) {
+          _block = [
+            problem.square_counter + 1,
+            new Some(new GoodSquare(top_left, new PointA(bottom_right.x, top_left.y), new PointA(bottom_right.x, bottom_right.y), new PointA(top_left.x, bottom_right.y)))
+          ];
+        } else {
+          _block = [problem.square_counter, problem.last];
+        }
+        let $2 = _block;
+        let square_counter = $2[0];
+        let last = $2[1];
+        return new Error(new ProblemA(problem.possible_starting_trees, problem.trees_xy, square_counter, try_square_size, problem.max_x, problem.max_y, last, problem.canvas_size));
+      } else {
+        loop$problem = new ProblemA(rest, problem.trees_xy, problem.square_counter, 0, problem.max_x, problem.max_y, problem.last, problem.canvas_size);
+      }
+    }
+  }
+}
+function whole_num_point(pt) {
+  let _block;
+  let _pipe = pt.x;
+  _block = round(_pipe);
+  let rounded_x = _block;
+  let _block$1;
+  let _pipe$1 = pt.y;
+  _block$1 = round(_pipe$1);
+  let rounded_y = _block$1;
+  let $ = loosely_equals(pt.x, identity(rounded_x), 0.000000001) && loosely_equals(pt.y, identity(rounded_y), 0.000000001);
+  if ($) {
+    return new Ok(new PointB(rounded_x, rounded_y));
+  } else {
+    return new Error(undefined);
+  }
+}
+function other_two_corners(top_left, bottom_right) {
+  let x_diff = (identity(bottom_right.x) - identity(top_left.x)) / 2;
+  let y_diff = (identity(bottom_right.y) - identity(top_left.y)) / 2;
+  let center_x = identity(top_left.x) + x_diff;
+  let center_y = identity(top_left.y) + y_diff;
+  let right_upper = new PointF(center_x + y_diff, center_y - x_diff);
+  let left_lower = new PointF(center_x - y_diff, center_y + x_diff);
+  let $ = whole_num_point(right_upper);
+  if ($ instanceof Ok) {
+    let right_upper$1 = $[0];
+    let $1 = whole_num_point(left_lower);
+    if ($1 instanceof Ok) {
+      let left_lower$1 = $1[0];
+      return new Ok([left_lower$1, right_upper$1]);
+    } else {
+      return new Error(undefined);
+    }
+  } else {
+    return new Error(undefined);
+  }
+}
+function solve_b2(loop$problem) {
+  while (true) {
+    let problem = loop$problem;
+    let $ = problem.possible_starting_trees;
+    if ($ instanceof Empty) {
+      return new Ok("answer: " + to_string(problem.square_counter) + " tree squares");
+    } else {
+      let top_left = $.head;
+      let rest = $.tail;
+      let _block;
+      let $1 = problem.try_opposite;
+      if ($1 instanceof Some) {
+        let try_opposite2 = $1[0];
+        _block = try_opposite2;
+      } else {
+        _block = new PointB(top_left.x, top_left.y + 1);
+      }
+      let try_opposite = _block;
+      let try_opposite_x = try_opposite.x + 1;
+      let _block$1;
+      let $2 = try_opposite.x < problem.max_x;
+      if ($2) {
+        _block$1 = new Ok(new PointB(try_opposite_x, try_opposite.y));
+      } else {
+        let try_opposite_y = try_opposite.y + 1;
+        let $3 = try_opposite_y < problem.max_y;
+        if ($3) {
+          _block$1 = new Ok(new PointB(top_left.x, try_opposite_y));
+        } else {
+          _block$1 = new Error(undefined);
+        }
+      }
+      let try_opposite$1 = _block$1;
+      if (try_opposite$1 instanceof Ok) {
+        let try_opposite$2 = try_opposite$1[0];
+        let problem$1 = new ProblemB(problem.possible_starting_trees, problem.trees_xy, problem.square_counter, new Some(try_opposite$2), problem.max_x, problem.max_y, problem.last_good, problem.last_any, problem.canvas_size);
+        let $3 = other_two_corners(top_left, try_opposite$2);
+        if ($3 instanceof Ok) {
+          let bottom_left = $3[0][0];
+          let top_right = $3[0][1];
+          let $4 = bottom_left.x < 0 || bottom_left.y >= problem$1.max_y || top_right.y < 0 || top_right.x > problem$1.max_x || try_opposite$2.x > problem$1.max_x || try_opposite$2.y >= problem$1.max_y;
+          if ($4) {
+            loop$problem = problem$1;
+          } else {
+            let try_square = new SquareB(top_left, top_right, try_opposite$2, bottom_left);
+            let problem$2 = new ProblemB(problem$1.possible_starting_trees, problem$1.trees_xy, problem$1.square_counter, problem$1.try_opposite, problem$1.max_x, problem$1.max_y, problem$1.last_good, new Some(try_square), problem$1.canvas_size);
+            return new Error((() => {
+              let $5 = (() => {
+                let _pipe = problem$2.trees_xy;
+                return contains2(_pipe, try_opposite$2);
+              })() && (() => {
+                let _pipe = problem$2.trees_xy;
+                return contains2(_pipe, bottom_left);
+              })() && (() => {
+                let _pipe = problem$2.trees_xy;
+                return contains2(_pipe, top_right);
+              })();
+              if ($5) {
+                return new ProblemB(problem$2.possible_starting_trees, problem$2.trees_xy, problem$2.square_counter + 1, problem$2.try_opposite, problem$2.max_x, problem$2.max_y, new Some(try_square), problem$2.last_any, problem$2.canvas_size);
+              } else {
+                return problem$2;
+              }
+            })());
+          }
+        } else {
+          loop$problem = problem$1;
+        }
+      } else {
+        loop$problem = new ProblemB(rest, problem.trees_xy, problem.square_counter, Option$None$const, problem.max_x, problem.max_y, problem.last_good, problem.last_any, problem.canvas_size);
+      }
+    }
+  }
+}
+function wish_they_provide_to_lustre_idc_abt_standards(picture, canvas_size) {
+  return element2("paint-canvas", prepend(attribute2("picture", to_string5(picture)), prepend(width(canvas_size), prepend(height(canvas_size), List$Empty$const))), List$Empty$const);
+}
+function draw_square(top_left, top_right, bottom_right, bottom_left, position) {
+  let _block;
+  let _pipe = prepend(top_right, prepend(bottom_right, prepend(bottom_left, prepend(top_left, List$Empty$const))));
+  _block = map2(_pipe, (point) => {
+    let _pipe$1 = [position(point.x) + 10, position(point.y)];
+    return path_line(_pipe$1);
+  });
+  let square = _block;
+  return path([position(top_left.x) + 10, position(top_left.y)], square);
+}
+function draw_forest(problem) {
+  let $ = problem.possible_starting_trees;
+  if ($ instanceof Empty) {
+    return none3();
+  } else {
+    let top_left = $.head;
+    let tree_spacing = 15 - globalThis.Math.trunc((() => {
+      let _pipe2 = problem.max_x;
+      let _pipe$12 = min(_pipe2, problem.max_y);
+      return min(_pipe$12, 150);
+    })() / 11);
+    let position = (p2) => {
+      return identity(p2 * tree_spacing + 15);
+    };
+    let top_right = new PointA(top_left.x + problem.try_square_size, top_left.y);
+    let bottom_right = new PointA(top_left.x + problem.try_square_size, top_left.y + problem.try_square_size);
+    let bottom_left = new PointA(top_left.x, top_left.y + problem.try_square_size);
+    let _block;
+    let _pipe = draw_square(top_left, top_right, bottom_right, bottom_left, position);
+    _block = stroke(_pipe, dark_gray, 5);
+    let square = _block;
+    let _block$1;
+    let _pipe$1 = problem.trees_xy;
+    let _pipe$2 = to_list2(_pipe$1);
+    let _pipe$3 = map2(_pipe$2, (tree) => {
+      let _pipe$32 = text4("\uD83C\uDF33", 13);
+      let _pipe$42 = translate_x(_pipe$32, position(tree.x));
+      return translate_y(_pipe$42, position(tree.y));
+    });
+    let _pipe$4 = combine(_pipe$3);
+    _block$1 = concat3(_pipe$4, square);
+    let forest = _block$1;
+    let _block$2;
+    let $1 = problem.last;
+    if ($1 instanceof Some) {
+      let last = $1[0];
+      let _pipe$52 = forest;
+      _block$2 = concat3(_pipe$52, (() => {
+        let _pipe$6 = draw_square(last.top_left, last.top_right, last.bottom_right, last.bottom_left, position);
+        return stroke(_pipe$6, red, 5);
+      })());
+    } else {
+      _block$2 = forest;
+    }
+    let forest$1 = _block$2;
+    let _pipe$5 = forest$1;
+    return wish_they_provide_to_lustre_idc_abt_standards(_pipe$5, problem.canvas_size);
+  }
+}
+function viz_a2(problem) {
+  if (problem instanceof Some) {
+    let problem$1 = problem[0];
+    return div(List$Empty$const, prepend(p(List$Empty$const, prepend(text3("squares found: " + to_string(problem$1.square_counter)), List$Empty$const)), prepend(draw_forest(problem$1), List$Empty$const)));
+  } else {
+    return none3();
+  }
+}
+function draw_square_b(from2, position) {
+  let _block;
+  let _pipe = prepend(from2.top_right, prepend(from2.bottom_right, prepend(from2.bottom_left, prepend(from2.top_left, List$Empty$const))));
+  _block = map2(_pipe, (point) => {
+    let _pipe$1 = [position(point.x) + 10, position(point.y)];
+    return path_line(_pipe$1);
+  });
+  let square = _block;
+  return path([position(from2.top_left.x) + 10, position(from2.top_left.y)], square);
+}
+function draw_forest_b(problem) {
+  let $ = problem.possible_starting_trees;
+  if ($ instanceof Empty) {
+    return none3();
+  } else {
+    let tree_spacing = 15 - globalThis.Math.trunc((() => {
+      let _pipe2 = problem.max_x;
+      let _pipe$12 = min(_pipe2, problem.max_y);
+      return min(_pipe$12, 150);
+    })() / 11);
+    let position = (p2) => {
+      return identity(p2 * tree_spacing + 15);
+    };
+    let _block;
+    let _pipe = problem.trees_xy;
+    let _pipe$1 = to_list2(_pipe);
+    let _pipe$2 = map2(_pipe$1, (tree) => {
+      let _pipe$22 = text4("\uD83C\uDF33", 13);
+      let _pipe$32 = translate_x(_pipe$22, position(tree.x));
+      return translate_y(_pipe$32, position(tree.y));
+    });
+    _block = combine(_pipe$2);
+    let forest = _block;
+    let _block$1;
+    let $1 = problem.last_any;
+    if ($1 instanceof Some) {
+      let last = $1[0];
+      let _pipe$32 = forest;
+      _block$1 = concat3(_pipe$32, (() => {
+        let _pipe$4 = draw_square_b(last, position);
+        return stroke(_pipe$4, dark_gray, 5);
+      })());
+    } else {
+      _block$1 = forest;
+    }
+    let forest$1 = _block$1;
+    let _block$2;
+    let $2 = problem.last_good;
+    if ($2 instanceof Some) {
+      let last = $2[0];
+      let _pipe$32 = forest$1;
+      _block$2 = concat3(_pipe$32, (() => {
+        let _pipe$4 = draw_square_b(last, position);
+        return stroke(_pipe$4, red, 5);
+      })());
+    } else {
+      _block$2 = forest$1;
+    }
+    let forest$2 = _block$2;
+    let _pipe$3 = forest$2;
+    return wish_they_provide_to_lustre_idc_abt_standards(_pipe$3, problem.canvas_size);
+  }
+}
+function viz_b2(problem) {
+  if (problem instanceof Some) {
+    let problem$1 = problem[0];
+    return div(List$Empty$const, prepend(p(List$Empty$const, prepend(text3("squares found: " + to_string(problem$1.square_counter)), List$Empty$const)), prepend(draw_forest_b(problem$1), List$Empty$const)));
+  } else {
+    return none3();
+  }
+}
+function parse3(input) {
+  let _block;
+  let _pipe = input;
+  let _pipe$1 = trim(_pipe);
+  let _pipe$2 = split2(_pipe$1, `
+`);
+  let _pipe$3 = filter(_pipe$2, (s) => {
+    return s !== "";
+  });
+  _block = map2(_pipe$3, graphemes);
+  let input$1 = _block;
+  let max_y = length(input$1);
+  if (input$1 instanceof Empty) {
+    return new Error("can't be empty");
+  } else {
+    let first_row = input$1.head;
+    let max_x = length(first_row);
+    let _block$1;
+    let _pipe$4 = input$1;
+    _block$1 = index_fold(_pipe$4, new Ok(List$Empty$const), (outer, row, colnum) => {
+      let _pipe$5 = row;
+      return index_fold(_pipe$5, outer, (inner, spot, rownum) => {
+        if (inner instanceof Ok) {
+          let inner$1 = inner[0];
+          if (spot === "#") {
+            return new Ok(prepend(new PointA(rownum, colnum), inner$1));
+          } else if (spot === ".") {
+            return new Ok(inner$1);
+          } else {
+            return new Error("# or . only");
+          }
+        } else {
+          return inner;
+        }
+      });
+    });
+    let all_trees = _block$1;
+    if (all_trees instanceof Ok) {
+      let all_trees$1 = all_trees[0];
+      let all_trees$2 = reverse(all_trees$1);
+      let _block$2;
+      let _pipe$5 = input$1;
+      _block$2 = index_fold(_pipe$5, new$2(), (outer_tree_acc, row, colnum) => {
+        let _pipe$6 = row;
+        return index_fold(_pipe$6, outer_tree_acc, (inner_tree_acc, spot, rownum) => {
+          if (spot === "#") {
+            let _pipe$7 = inner_tree_acc;
+            return insert3(_pipe$7, new PointA(rownum, colnum));
+          } else if (spot === ".") {
+            return inner_tree_acc;
+          } else {
+            throw makeError("panic", FILEPATH4, "sln3", 507, "parse", "idk checked list already whatever", {});
+          }
+        });
+      });
+      let trees_xy = _block$2;
+      return new Ok([all_trees$2, trees_xy, max_x, max_y]);
+    } else {
+      return all_trees;
+    }
+  }
+}
+function parse_b2(input) {
+  let _block;
+  let _pipe = input;
+  let _pipe$1 = trim(_pipe);
+  let _pipe$2 = split2(_pipe$1, `
+`);
+  let _pipe$3 = filter(_pipe$2, (s) => {
+    return s !== "";
+  });
+  _block = map2(_pipe$3, graphemes);
+  let input$1 = _block;
+  let _block$1;
+  let _pipe$4 = input$1;
+  _block$1 = length(_pipe$4);
+  let max_y = _block$1;
+  if (input$1 instanceof Empty) {
+    return new Error("can't be empty");
+  } else {
+    let first_row = input$1.head;
+    let _block$2;
+    let _pipe$5 = first_row;
+    _block$2 = length(_pipe$5);
+    let max_x = _block$2;
+    let max_x$1 = max_x - 1;
+    let _block$3;
+    let _pipe$6 = input$1;
+    _block$3 = index_fold(_pipe$6, new Ok(List$Empty$const), (outer, row, colnum) => {
+      let _pipe$7 = row;
+      return index_fold(_pipe$7, outer, (inner, spot, rownum) => {
+        if (inner instanceof Ok) {
+          let inner$1 = inner[0];
+          if (spot === "#") {
+            return new Ok(prepend(new PointB(rownum, colnum), inner$1));
+          } else if (spot === ".") {
+            return new Ok(inner$1);
+          } else {
+            return new Error("# or . only");
+          }
+        } else {
+          return inner;
+        }
+      });
+    });
+    let all_trees = _block$3;
+    if (all_trees instanceof Ok) {
+      let all_trees$1 = all_trees[0];
+      let all_trees$2 = reverse(all_trees$1);
+      let _block$4;
+      let _pipe$7 = input$1;
+      _block$4 = index_fold(_pipe$7, new$2(), (outer_tree_acc, row, colnum) => {
+        let _pipe$8 = row;
+        return index_fold(_pipe$8, outer_tree_acc, (inner_tree_acc, spot, rownum) => {
+          if (spot === "#") {
+            let _pipe$9 = inner_tree_acc;
+            return insert3(_pipe$9, new PointB(rownum, colnum));
+          } else if (spot === ".") {
+            return inner_tree_acc;
+          } else {
+            throw makeError("panic", FILEPATH4, "sln3", 569, "parse_b", "idk checked list already whatever", {});
+          }
+        });
+      });
+      let trees_xy = _block$4;
+      return new Ok([all_trees$2, trees_xy, max_x$1, max_y]);
+    } else {
+      return all_trees;
+    }
+  }
+}
+
+// build/dev/javascript/aol/tick_ffi.mjs
+function set_timeout(callback, ms) {
+  setTimeout(callback, ms);
+}
+
+// build/dev/javascript/aol/tick.mjs
+function delay(millisec, msg) {
+  return from((dispatch2) => {
+    return set_timeout(() => {
+      return dispatch2(msg);
+    }, millisec);
+  });
 }
 
 // build/dev/javascript/aol/aol.mjs
-var FILEPATH2 = "src/aol.gleam";
+var FILEPATH5 = "src/aol.gleam";
 
-class Model3 extends CustomType {
-  constructor(s1, s2) {
+class Model extends CustomType {
+  constructor(day_1, day_2, day_3) {
     super();
-    this.s1 = s1;
-    this.s2 = s2;
+    this.day_1 = day_1;
+    this.day_2 = day_2;
+    this.day_3 = day_3;
   }
 }
 
-class Sln1 extends CustomType {
+class Day2 extends CustomType {
+  constructor(input, help_text, part_a, part_b) {
+    super();
+    this.input = input;
+    this.help_text = help_text;
+    this.part_a = part_a;
+    this.part_b = part_b;
+  }
+}
+
+class StuffFor extends CustomType {
+  constructor(problem, answer, on_tick_index) {
+    super();
+    this.problem = problem;
+    this.answer = answer;
+    this.on_tick_index = on_tick_index;
+  }
+}
+
+class Day1 extends CustomType {
   constructor($0) {
     super();
     this[0] = $0;
   }
 }
 
-class Sln2 extends CustomType {
+class Day22 extends CustomType {
   constructor($0) {
     super();
     this[0] = $0;
   }
 }
-function view3(model) {
-  return main(List$Empty$const, prepend((() => {
-    let _pipe = view2(model.s2);
-    return map7(_pipe, (var0) => {
-      return new Sln2(var0);
-    });
-  })(), prepend((() => {
-    let _pipe = view(model.s1);
-    return map7(_pipe, (var0) => {
-      return new Sln1(var0);
-    });
-  })(), List$Empty$const)));
+
+class Day3 extends CustomType {
+  constructor($0) {
+    super();
+    this[0] = $0;
+  }
 }
-function update5(model, message) {
-  if (message instanceof Sln1) {
+
+class UserInputProblem extends CustomType {
+  constructor($0) {
+    super();
+    this[0] = $0;
+  }
+}
+
+class UserClickProblem extends CustomType {
+  constructor($0) {
+    super();
+    this[0] = $0;
+  }
+}
+
+class SolveProblem extends CustomType {
+  constructor(part, tick2) {
+    super();
+    this.part = part;
+    this.tick = tick2;
+  }
+}
+
+class TimerTick extends CustomType {
+  constructor(millisec, index3) {
+    super();
+    this.millisec = millisec;
+    this.index = index3;
+  }
+}
+class A extends CustomType {
+}
+var Part$A$const = new A;
+class B extends CustomType {
+}
+var Part$B$const = new B;
+function problem_input(user_type, user_text) {
+  return textarea(prepend(on_input(user_type), prepend(style("width", "100px"), prepend(style("height", "200px"), List$Empty$const))), user_text);
+}
+function solve_btn(user_click, btn_text, help_text) {
+  return button(prepend(disabled((() => {
+    if (help_text instanceof Ok) {
+      return false;
+    } else {
+      return true;
+    }
+  })()), prepend(style("padding", "5px"), prepend(style("margin", "5px"), prepend(on_click(user_click), List$Empty$const)))), prepend(text3(btn_text), List$Empty$const));
+}
+function one_problem(btn, txt, viz2) {
+  return div(prepend(style("width", "500px"), prepend(style("padding", "10px"), List$Empty$const)), prepend(div(List$Empty$const, prepend(btn, prepend((() => {
+    if (txt instanceof Some) {
+      let txt$1 = txt[0];
+      return span(List$Empty$const, prepend(text3(txt$1), List$Empty$const));
+    } else {
+      return none3();
+    }
+  })(), List$Empty$const))), prepend(viz2, List$Empty$const)));
+}
+function problem(day, button_a, answer_a, viz_a3, button_b, answer_b, viz_b3, help_text, input) {
+  let day_id = replace(day, " ", "-");
+  return div(prepend(style("min-height", "450px"), List$Empty$const), prepend(h3(List$Empty$const, prepend(a(prepend(id(day_id), prepend(href("#" + day_id), List$Empty$const)), prepend(text3(day), List$Empty$const)), List$Empty$const)), prepend(div(List$Empty$const, prepend((() => {
+    if (help_text instanceof Ok) {
+      let help_text$1 = help_text[0];
+      return text3(help_text$1);
+    } else {
+      let help_text$1 = help_text[0];
+      return text3(help_text$1);
+    }
+  })(), List$Empty$const)), prepend(div(prepend(style("display", "flex"), prepend(style("flex-wrap", "wrap"), List$Empty$const)), prepend(input, prepend(one_problem(button_a, answer_a, viz_a3), prepend(one_problem(button_b, answer_b, viz_b3), List$Empty$const)))), List$Empty$const))));
+}
+function view(model) {
+  return main(List$Empty$const, prepend(problem("Day 3", solve_btn(new Day3(new UserClickProblem(Part$A$const)), "Count tree squares", model.day_3.help_text), model.day_3.part_a.answer, viz_a2(model.day_3.part_a.problem), solve_btn(new Day3(new UserClickProblem(Part$B$const)), "Count tree squares, including rotated", model.day_3.help_text), model.day_3.part_b.answer, viz_b2(model.day_3.part_b.problem), model.day_3.help_text, problem_input((s) => {
+    return new Day3(new UserInputProblem(s));
+  }, model.day_3.input)), prepend(problem("Day 2", solve_btn(new Day22(new UserClickProblem(Part$A$const)), "Find travel distance", model.day_2.help_text), model.day_2.part_a.answer, viz_a(model.day_2.part_a.problem), solve_btn(new Day22(new UserClickProblem(Part$B$const)), "Rearrange input to find longest travel distance", model.day_2.help_text), model.day_2.part_b.answer, viz_b(model.day_2.part_b.problem), model.day_2.help_text, problem_input((s) => {
+    return new Day22(new UserInputProblem(s));
+  }, model.day_2.input)), prepend(problem("Day 1", solve_btn(new Day1(new UserClickProblem(Part$A$const)), "Most common IDs", model.day_1.help_text), model.day_1.part_a.answer, viz_1a(model.day_1.part_a.problem), solve_btn(new Day1(new UserClickProblem(Part$B$const)), "Least common IDs", model.day_1.help_text), model.day_1.part_b.answer, viz_1b(model.day_1.part_b.problem), model.day_1.help_text, problem_input((s) => {
+    return new Day1(new UserInputProblem(s));
+  }, model.day_1.input)), List$Empty$const))));
+}
+function aol_solve_b(day, tick2, sln_solve_b, map_day) {
+  let $ = day.part_b.on_tick_index === tick2.index;
+  if ($) {
+    let $1 = day.part_b.problem;
+    if ($1 instanceof Some) {
+      let problem$1 = $1[0];
+      let $2 = sln_solve_b(problem$1);
+      if ($2 instanceof Ok) {
+        let answer = $2[0];
+        let answer$1 = new Some(answer);
+        let _block;
+        let _record = day.part_b;
+        _block = new StuffFor(_record.problem, answer$1, _record.on_tick_index);
+        let part_b = _block;
+        let day$1 = new Day2(day.input, day.help_text, day.part_a, part_b);
+        return [day$1, none2()];
+      } else {
+        let problem$2 = $2[0];
+        let problem$3 = new Some(problem$2);
+        let _block;
+        let _record = day.part_b;
+        _block = new StuffFor(problem$3, _record.answer, _record.on_tick_index);
+        let part_b = _block;
+        let day$1 = new Day2(day.input, day.help_text, day.part_a, part_b);
+        let next_tick = delay(tick2.millisec, map_day(new SolveProblem(Part$B$const, tick2)));
+        return [day$1, next_tick];
+      }
+    } else {
+      return [day, none2()];
+    }
+  } else {
+    return [day, none2()];
+  }
+}
+function aol_solve_a(day, tick2, sln_solve_a, map_day) {
+  let $ = day.part_a.on_tick_index === tick2.index;
+  if ($) {
+    let $1 = day.part_a.problem;
+    if ($1 instanceof Some) {
+      let problem$1 = $1[0];
+      let $2 = sln_solve_a(problem$1);
+      if ($2 instanceof Ok) {
+        let answer = $2[0];
+        let answer$1 = new Some(answer);
+        let _block;
+        let _record = day.part_a;
+        _block = new StuffFor(_record.problem, answer$1, _record.on_tick_index);
+        let part_a = _block;
+        let day$1 = new Day2(day.input, day.help_text, part_a, day.part_b);
+        return [day$1, none2()];
+      } else {
+        let problem$2 = $2[0];
+        let problem$3 = new Some(problem$2);
+        let _block;
+        let _record = day.part_a;
+        _block = new StuffFor(problem$3, _record.answer, _record.on_tick_index);
+        let part_a = _block;
+        let day$1 = new Day2(day.input, day.help_text, part_a, day.part_b);
+        let next_tick = delay(tick2.millisec, map_day(new SolveProblem(Part$A$const, tick2)));
+        return [day$1, next_tick];
+      }
+    } else {
+      return [day, none2()];
+    }
+  } else {
+    return [day, none2()];
+  }
+}
+function start_solving_b(day, parsed, sln_solve_b, map_day, new_problem_and_tick3) {
+  let $ = new_problem_and_tick3(parsed);
+  let problem$1 = $[0];
+  let tick_duration = $[1];
+  let day$1 = new Day2(day.input, new Ok("paste input here"), day.part_a, new StuffFor(problem$1, Option$None$const, day.part_b.on_tick_index + 1));
+  return aol_solve_b(day$1, new TimerTick(tick_duration, day$1.part_b.on_tick_index), sln_solve_b, map_day);
+}
+function start_solving_a(day, parsed, sln_solve_a, map_day, new_problem_and_tick3) {
+  let $ = new_problem_and_tick3(parsed);
+  let problem$1 = $[0];
+  let tick_duration = $[1];
+  let day$1 = new Day2(day.input, new Ok("paste input here"), new StuffFor(problem$1, Option$None$const, day.part_a.on_tick_index + 1), day.part_b);
+  return aol_solve_a(day$1, new TimerTick(tick_duration, day$1.part_a.on_tick_index), sln_solve_a, map_day);
+}
+function user_input_problem(day, parse4, input, sln_solve_a, map_day, new_problem_and_tick3) {
+  let day$1 = new Day2(input, day.help_text, new StuffFor(Option$None$const, Option$None$const, day.part_a.on_tick_index + 1), new StuffFor(Option$None$const, Option$None$const, day.part_b.on_tick_index + 1));
+  let $ = parse4(input);
+  if ($ instanceof Ok) {
+    let parsed = $[0];
+    let day$2 = new Day2(day$1.input, new Ok("paste input here"), day$1.part_a, day$1.part_b);
+    return start_solving_a(day$2, parsed, sln_solve_a, map_day, new_problem_and_tick3);
+  } else {
+    let err = $[0];
+    let day$2 = new Day2(day$1.input, new Error(err), day$1.part_a, day$1.part_b);
+    return [day$2, none2()];
+  }
+}
+function update3(model, message) {
+  if (message instanceof Day1) {
     let message$1 = message[0];
-    let $ = update3(model.s1, message$1);
-    let s1 = $[0];
-    let s1_eff = $[1];
-    let model$1 = new Model3(s1, model.s2);
-    let effect = map5(s1_eff, (var0) => {
-      return new Sln1(var0);
-    });
-    return [model$1, effect];
+    if (message$1 instanceof UserInputProblem) {
+      let input = message$1[0];
+      let $ = user_input_problem(model.day_1, parse2, input, solve_a, (var0) => {
+        return new Day1(var0);
+      }, new_problem_and_tick);
+      let day_1 = $[0];
+      let effect = $[1];
+      let model$1 = new Model(day_1, model.day_2, model.day_3);
+      return [model$1, effect];
+    } else if (message$1 instanceof UserClickProblem) {
+      let part = message$1[0];
+      let $ = parse2(model.day_1.input);
+      if ($ instanceof Ok) {
+        let parsed = $[0];
+        let _block;
+        if (part instanceof A) {
+          _block = start_solving_a(model.day_1, parsed, solve_a, (var0) => {
+            return new Day1(var0);
+          }, new_problem_and_tick);
+        } else {
+          _block = start_solving_b(model.day_1, parsed, solve_b, (var0) => {
+            return new Day1(var0);
+          }, new_problem_and_tick);
+        }
+        let $1 = _block;
+        let day = $1[0];
+        let effect = $1[1];
+        let model$1 = new Model(new Day2(day.input, new Ok("paste input here"), day.part_a, day.part_b), model.day_2, model.day_3);
+        return [model$1, effect];
+      } else {
+        let err = $[0];
+        let model$1 = new Model((() => {
+          let _record = model.day_1;
+          return new Day2(_record.input, new Error(err), _record.part_a, _record.part_b);
+        })(), model.day_2, model.day_3);
+        return [model$1, none2()];
+      }
+    } else {
+      let part = message$1.part;
+      let tick2 = message$1.tick;
+      let _block;
+      if (part instanceof A) {
+        _block = aol_solve_a(model.day_1, tick2, solve_a, (var0) => {
+          return new Day1(var0);
+        });
+      } else {
+        _block = aol_solve_b(model.day_1, tick2, solve_b, (var0) => {
+          return new Day1(var0);
+        });
+      }
+      let $ = _block;
+      let day_1 = $[0];
+      let effect = $[1];
+      let model$1 = new Model(day_1, model.day_2, model.day_3);
+      return [model$1, effect];
+    }
+  } else if (message instanceof Day22) {
+    let message$1 = message[0];
+    if (message$1 instanceof UserInputProblem) {
+      let input = message$1[0];
+      restart(anim_a);
+      restart(anim_b);
+      let $ = user_input_problem(model.day_2, parse_a, input, solve2, (var0) => {
+        return new Day22(var0);
+      }, new_problem_and_tick2);
+      let day_2 = $[0];
+      let effect = $[1];
+      let model$1 = new Model(model.day_1, day_2, model.day_3);
+      return [model$1, effect];
+    } else if (message$1 instanceof UserClickProblem) {
+      let part = message$1[0];
+      if (part instanceof A) {
+        let $ = parse_a(model.day_2.input);
+        if ($ instanceof Ok) {
+          let parsed = $[0];
+          restart(anim_a);
+          let $1 = start_solving_a(model.day_2, parsed, solve2, (var0) => {
+            return new Day22(var0);
+          }, new_problem_and_tick2);
+          let day = $1[0];
+          let effect = $1[1];
+          let model$1 = new Model(model.day_1, new Day2(day.input, new Ok("paste input here"), day.part_a, day.part_b), model.day_3);
+          return [model$1, effect];
+        } else {
+          let err = $[0];
+          let model$1 = new Model(model.day_1, (() => {
+            let _record = model.day_2;
+            return new Day2(_record.input, new Error(err), _record.part_a, _record.part_b);
+          })(), model.day_3);
+          return [model$1, none2()];
+        }
+      } else {
+        let $ = parse_b(model.day_2.input);
+        if ($ instanceof Ok) {
+          let parsed = $[0];
+          restart(anim_b);
+          let $1 = start_solving_b(model.day_2, parsed, solve2, (var0) => {
+            return new Day22(var0);
+          }, new_problem_and_tick2);
+          let day = $1[0];
+          let effect = $1[1];
+          let model$1 = new Model(model.day_1, new Day2(day.input, new Ok("paste input here"), day.part_a, day.part_b), model.day_3);
+          return [model$1, effect];
+        } else {
+          let err = $[0];
+          let model$1 = new Model(model.day_1, (() => {
+            let _record = model.day_2;
+            return new Day2(_record.input, new Error(err), _record.part_a, _record.part_b);
+          })(), model.day_3);
+          return [model$1, none2()];
+        }
+      }
+    } else {
+      let part = message$1.part;
+      let tick2 = message$1.tick;
+      let _block;
+      if (part instanceof A) {
+        _block = aol_solve_a(model.day_2, tick2, solve2, (var0) => {
+          return new Day22(var0);
+        });
+      } else {
+        _block = aol_solve_b(model.day_2, tick2, solve2, (var0) => {
+          return new Day22(var0);
+        });
+      }
+      let $ = _block;
+      let day_2 = $[0];
+      let effect = $[1];
+      let model$1 = new Model(model.day_1, day_2, model.day_3);
+      return [model$1, effect];
+    }
   } else {
     let message$1 = message[0];
-    let $ = update4(model.s2, message$1);
-    let s2 = $[0];
-    let s2_eff = $[1];
-    let model$1 = new Model3(model.s1, s2);
-    let effect = map5(s2_eff, (var0) => {
-      return new Sln2(var0);
-    });
-    return [model$1, effect];
+    if (message$1 instanceof UserInputProblem) {
+      let input = message$1[0];
+      let $ = user_input_problem(model.day_3, parse3, input, solve_a2, (var0) => {
+        return new Day3(var0);
+      }, new_problem_and_tick_a);
+      let day_3 = $[0];
+      let effect = $[1];
+      let model$1 = new Model(model.day_1, model.day_2, day_3);
+      return [model$1, effect];
+    } else if (message$1 instanceof UserClickProblem) {
+      let part = message$1[0];
+      if (part instanceof A) {
+        let $ = parse3(model.day_3.input);
+        if ($ instanceof Ok) {
+          let parsed = $[0];
+          let $1 = start_solving_a(model.day_3, parsed, solve_a2, (var0) => {
+            return new Day3(var0);
+          }, new_problem_and_tick_a);
+          let day = $1[0];
+          let effect = $1[1];
+          let model$1 = new Model(model.day_1, model.day_2, new Day2(day.input, new Ok("paste input here"), day.part_a, day.part_b));
+          return [model$1, effect];
+        } else {
+          let err = $[0];
+          let model$1 = new Model(model.day_1, model.day_2, (() => {
+            let _record = model.day_3;
+            return new Day2(_record.input, new Error(err), _record.part_a, _record.part_b);
+          })());
+          return [model$1, none2()];
+        }
+      } else {
+        let $ = parse_b2(model.day_3.input);
+        if ($ instanceof Ok) {
+          let parsed = $[0];
+          let $1 = start_solving_b(model.day_3, parsed, solve_b2, (var0) => {
+            return new Day3(var0);
+          }, new_problem_and_tick_b);
+          let day = $1[0];
+          let effect = $1[1];
+          let model$1 = new Model(model.day_1, model.day_2, new Day2(day.input, new Ok("paste input here"), day.part_a, day.part_b));
+          return [model$1, effect];
+        } else {
+          let err = $[0];
+          let model$1 = new Model(model.day_1, model.day_2, (() => {
+            let _record = model.day_3;
+            return new Day2(_record.input, new Error(err), _record.part_a, _record.part_b);
+          })());
+          return [model$1, none2()];
+        }
+      }
+    } else {
+      let part = message$1.part;
+      let tick2 = message$1.tick;
+      let _block;
+      if (part instanceof A) {
+        _block = aol_solve_a(model.day_3, tick2, solve_a2, (var0) => {
+          return new Day3(var0);
+        });
+      } else {
+        _block = aol_solve_b(model.day_3, tick2, solve_b2, (var0) => {
+          return new Day3(var0);
+        });
+      }
+      let $ = _block;
+      let day_3 = $[0];
+      let effect = $[1];
+      let model$1 = new Model(model.day_1, model.day_2, day_3);
+      return [model$1, effect];
+    }
   }
 }
-function init3(_) {
-  let model = new Model3(init(), init2());
+function init_day(example4) {
+  return new Day2(example4, new Ok("paste input here"), new StuffFor(Option$None$const, Option$None$const, 0), new StuffFor(Option$None$const, Option$None$const, 0));
+}
+function init(_) {
+  let model = new Model(init_day(example), init_day(example2), init_day(example3));
   return [model, none2()];
 }
 function main2() {
-  let app = application(init3, update5, view3);
+  define_web_component2();
+  let app = application(init, update3, view);
   let $ = start4(app, "#app", undefined);
   if (!($ instanceof Ok)) {
-    throw makeError("let_assert", FILEPATH2, "aol", 10, "main", "Pattern match failed, no pattern matched the value.", { value: $, start: 183, end: 232, pattern_start: 194, pattern_end: 199 });
+    throw makeError("let_assert", FILEPATH5, "aol", 19, "main", "Pattern match failed, no pattern matched the value.", { value: $, start: 399, end: 448, pattern_start: 410, pattern_end: 415 });
   }
   return;
 }
