@@ -10595,7 +10595,7 @@ function solve_btn(user_click, btn_text, help_text) {
   })()), prepend(style("padding", "5px"), prepend(style("margin", "5px"), prepend(on_click(user_click), List$Empty$const)))), prepend(text3(btn_text), List$Empty$const));
 }
 function one_problem(btn, txt, viz3) {
-  return div(prepend(style("width", "500px"), prepend(style("padding", "10px"), List$Empty$const)), prepend(div(List$Empty$const, prepend(btn, prepend((() => {
+  return div(prepend(style("width", "500px"), prepend(style("padding", "10px"), prepend(style("min-height", "270px"), List$Empty$const))), prepend(div(List$Empty$const, prepend(btn, prepend((() => {
     if (txt instanceof Some) {
       let txt$1 = txt[0];
       return span(List$Empty$const, prepend(text3(txt$1), List$Empty$const));
