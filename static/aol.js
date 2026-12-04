@@ -796,6 +796,55 @@ function compare(a, b) {
     }
   }
 }
+function sum_loop(loop$numbers, loop$initial) {
+  while (true) {
+    let numbers = loop$numbers;
+    let initial = loop$initial;
+    if (numbers instanceof Empty) {
+      return initial;
+    } else {
+      let first = numbers.head;
+      let rest = numbers.tail;
+      loop$numbers = rest;
+      loop$initial = first + initial;
+    }
+  }
+}
+function sum(numbers) {
+  return sum_loop(numbers, 0);
+}
+function range_loop(loop$current, loop$stop, loop$increment, loop$acc, loop$reducer) {
+  while (true) {
+    let current = loop$current;
+    let stop = loop$stop;
+    let increment = loop$increment;
+    let acc = loop$acc;
+    let reducer = loop$reducer;
+    let $ = current === stop;
+    if ($) {
+      return acc;
+    } else {
+      let acc$1 = reducer(acc, current);
+      let current$1 = current + increment;
+      loop$current = current$1;
+      loop$stop = stop;
+      loop$increment = increment;
+      loop$acc = acc$1;
+      loop$reducer = reducer;
+    }
+  }
+}
+function range(start, stop, acc, reducer) {
+  let _block;
+  let $ = start < stop;
+  if ($) {
+    _block = 1;
+  } else {
+    _block = -1;
+  }
+  let increment = _block;
+  return range_loop(start, stop, increment, acc, reducer);
+}
 
 // build/dev/javascript/gleam_stdlib/gleam/dynamic/decode.mjs
 class DecodeError extends CustomType {
@@ -1684,6 +1733,9 @@ function take_loop(loop$list, loop$n, loop$acc) {
 }
 function take(list2, n) {
   return take_loop(list2, n, List$Empty$const);
+}
+function wrap(item) {
+  return prepend(item, List$Empty$const);
 }
 function append_loop(loop$first, loop$second) {
   while (true) {
@@ -7703,8 +7755,8 @@ function nice_number(number, rounding) {
 }
 function infer_int_ticks(steps, min3, max4) {
   let steps$1 = max(steps, 2);
-  let range = nice_number(identity(max4.value - min3.value), Rounding$Ceiling$const);
-  let step = nice_number(divideFloat(range, identity(steps$1 - 1)), Rounding$Round$const);
+  let range2 = nice_number(identity(max4.value - min3.value), Rounding$Ceiling$const);
+  let step = nice_number(divideFloat(range2, identity(steps$1 - 1)), Rounding$Round$const);
   let start5 = round(floor(divideFloat(identity(min3.value), step)) * step);
   let end = round(ceiling(divideFloat(identity(max4.value), step)) * step);
   let step$1 = round(step);
@@ -10047,6 +10099,399 @@ function parse_b2(input) {
   }
 }
 
+// build/dev/javascript/aol/sln4.mjs
+class Problem2 extends CustomType {
+  constructor(repeat_len_sum, line2, try_repeat_len, tick_duration_ms, previous_answer) {
+    super();
+    this.repeat_len_sum = repeat_len_sum;
+    this.line = line2;
+    this.try_repeat_len = try_repeat_len;
+    this.tick_duration_ms = tick_duration_ms;
+    this.previous_answer = previous_answer;
+  }
+}
+class Answer extends CustomType {
+  constructor(line2, repeat_len) {
+    super();
+    this.line = line2;
+    this.repeat_len = repeat_len;
+  }
+}
+class Line2 extends CustomType {
+  constructor(line2, size3) {
+    super();
+    this.line = line2;
+    this.size = size3;
+  }
+}
+class R2 extends CustomType {
+}
+var Letter$R$const2 = new R2;
+class O2 extends CustomType {
+}
+var Letter$O$const2 = new O2;
+class Y2 extends CustomType {
+}
+var Letter$Y$const2 = new Y2;
+class G2 extends CustomType {
+}
+var Letter$G$const2 = new G2;
+class B extends CustomType {
+}
+var Letter$B$const = new B;
+class V2 extends CustomType {
+}
+var Letter$V$const2 = new V2;
+class Any extends CustomType {
+}
+var Letter$Any$const = new Any;
+var sln4 = /* @__PURE__ */ new DayStuff(parse_a3, parse_b3, new_problem_and_tick_a3, new_problem_and_tick_b3, solve2, solve2);
+var example4 = `rro??
+?g
+?g???
+??r?????
+??g?
+??
+yy?v?o
+???v
+b?g??
+?y??v?or
+????r?o
+??
+?????
+?r??v?r`;
+function new_problem_and_tick3(input) {
+  let num_letters = sum(map2(input, (line2) => {
+    return line2.size;
+  }));
+  let tick_duration_ms = min(divideInt(30000, num_letters), 2000);
+  return [
+    new Some(new Problem2(0, input, 0, tick_duration_ms, Option$None$const)),
+    tick_duration_ms
+  ];
+}
+function new_problem_and_tick_a3(input) {
+  return new_problem_and_tick3(input);
+}
+function new_problem_and_tick_b3(input) {
+  return new_problem_and_tick3(input);
+}
+function to_letter2(s) {
+  if (s === "r") {
+    return new Ok(Letter$R$const2);
+  } else if (s === "o") {
+    return new Ok(Letter$O$const2);
+  } else if (s === "y") {
+    return new Ok(Letter$Y$const2);
+  } else if (s === "g") {
+    return new Ok(Letter$G$const2);
+  } else if (s === "b") {
+    return new Ok(Letter$B$const);
+  } else if (s === "v") {
+    return new Ok(Letter$V$const2);
+  } else if (s === "?") {
+    return new Ok(Letter$Any$const);
+  } else {
+    return new Error(undefined);
+  }
+}
+function to_line_dict(line2) {
+  return fold2(line2, new Ok(new Line2(make(), 0)), (acc, letter) => {
+    if (acc instanceof Ok) {
+      let acc$1 = acc[0];
+      let $ = to_letter2(letter);
+      if ($ instanceof Ok) {
+        let letter$1 = $[0];
+        let _block;
+        let _pipe = acc$1.line;
+        _block = insert(_pipe, acc$1.size, letter$1);
+        let letters = _block;
+        let size3 = acc$1.size + 1;
+        return new Ok(new Line2(letters, size3));
+      } else {
+        return new Error(undefined);
+      }
+    } else {
+      return new Error(undefined);
+    }
+  });
+}
+function parse_a3(input) {
+  let _pipe = input;
+  let _pipe$1 = trim(_pipe);
+  let _pipe$2 = split2(_pipe$1, `
+`);
+  let _pipe$3 = filter(_pipe$2, (s) => {
+    return s !== "";
+  });
+  let _pipe$4 = map2(_pipe$3, (line2) => {
+    let _pipe$42 = line2;
+    let _pipe$52 = graphemes(_pipe$42);
+    return to_line_dict(_pipe$52);
+  });
+  let _pipe$5 = all(_pipe$4);
+  return replace_error(_pipe$5, '"roygbv?" only');
+}
+function parse_b3(input) {
+  let _pipe = input;
+  let _pipe$1 = trim(_pipe);
+  let _pipe$2 = replace(_pipe$1, `
+`, "");
+  let _pipe$3 = wrap(_pipe$2);
+  let _pipe$4 = map2(_pipe$3, (line2) => {
+    let _pipe$42 = line2;
+    let _pipe$52 = graphemes(_pipe$42);
+    return to_line_dict(_pipe$52);
+  });
+  let _pipe$5 = all(_pipe$4);
+  return replace_error(_pipe$5, '"roygbv?" only');
+}
+function get_all_loop(loop$line, loop$index, loop$try_repeat_len, loop$acc_letters) {
+  while (true) {
+    let line2 = loop$line;
+    let index3 = loop$index;
+    let try_repeat_len = loop$try_repeat_len;
+    let acc_letters = loop$acc_letters;
+    let $ = (() => {
+      let _pipe = line2;
+      return get(_pipe, index3);
+    })();
+    if ($ instanceof Ok) {
+      let letter = $[0];
+      let acc_letters$1 = prepend(letter, acc_letters);
+      let index$1 = index3 + try_repeat_len;
+      loop$line = line2;
+      loop$index = index$1;
+      loop$try_repeat_len = try_repeat_len;
+      loop$acc_letters = acc_letters$1;
+    } else {
+      return acc_letters;
+    }
+  }
+}
+function get_all(line2, index3, try_repeat_len) {
+  return get_all_loop(line2, index3, try_repeat_len, List$Empty$const);
+}
+function actual_step(problem, line2, rest) {
+  let try_repeat_len = problem.try_repeat_len + 1;
+  let problem$1 = new Problem2(problem.repeat_len_sum, problem.line, try_repeat_len, problem.tick_duration_ms, problem.previous_answer);
+  let all_repeat_ok = range(0, try_repeat_len, true, (acc, start_at) => {
+    if (acc) {
+      let _block;
+      let _pipe = line2.line;
+      _block = get_all(_pipe, start_at, try_repeat_len);
+      let vals = _block;
+      let _block$1;
+      let _pipe$1 = vals;
+      let _pipe$2 = filter(_pipe$1, (x3) => {
+        return !(x3 instanceof Any);
+      });
+      _block$1 = unique(_pipe$2);
+      let unique_letters = _block$1;
+      if (unique_letters instanceof Empty) {
+        return true;
+      } else if (unique_letters.tail instanceof Empty) {
+        return true;
+      } else {
+        return false;
+      }
+    } else {
+      return acc;
+    }
+  });
+  if (all_repeat_ok) {
+    let repeat_len_sum = problem$1.repeat_len_sum + try_repeat_len;
+    let previous_answer = new Some(new Answer(line2, try_repeat_len));
+    return new Problem2(repeat_len_sum, rest, 0, problem$1.tick_duration_ms, previous_answer);
+  } else {
+    return problem$1;
+  }
+}
+function solve2(problem) {
+  let $ = problem.line;
+  if ($ instanceof Empty) {
+    return new Ok("answer: " + to_string(problem.repeat_len_sum) + " total tiles");
+  } else {
+    let line2 = $.head;
+    let rest = $.tail;
+    return new Error((() => {
+      let $1 = problem.previous_answer;
+      if ($1 instanceof Some) {
+        return new Problem2(problem.repeat_len_sum, problem.line, problem.try_repeat_len, problem.tick_duration_ms, Option$None$const);
+      } else {
+        return actual_step(problem, line2, rest);
+      }
+    })());
+  }
+}
+function to_color2(l) {
+  if (l instanceof R2) {
+    return "\uD83D\uDFE5";
+  } else if (l instanceof O2) {
+    return "\uD83D\uDFE7";
+  } else if (l instanceof Y2) {
+    return "\uD83D\uDFE8";
+  } else if (l instanceof G2) {
+    return "\uD83D\uDFE9";
+  } else if (l instanceof B) {
+    return "\uD83D\uDFE6";
+  } else if (l instanceof V2) {
+    return "\uD83D\uDFEA";
+  } else {
+    return "?";
+  }
+}
+function letter_span(letter) {
+  return span(prepend(style("width", "1.25em"), prepend(style("display", "inline-block"), prepend(style("text-align", "center"), List$Empty$const))), prepend(text3(to_color2(letter)), List$Empty$const));
+}
+function empty4(repeat_size) {
+  return span(prepend(style("width", float_to_string(1.25 * identity(repeat_size - 1)) + "em"), prepend(style("display", "inline-block"), List$Empty$const)), prepend(text3(" "), List$Empty$const));
+}
+function display_char_mod_repeat(loop$line, loop$index, loop$acc, loop$repeat_size) {
+  while (true) {
+    let line2 = loop$line;
+    let index3 = loop$index;
+    let acc = loop$acc;
+    let repeat_size = loop$repeat_size;
+    let $ = (() => {
+      let _pipe = line2.line;
+      return get(_pipe, index3);
+    })();
+    if ($ instanceof Ok) {
+      let letter = $[0];
+      let acc$1 = prepend(empty4(repeat_size), prepend(letter_span(letter), acc));
+      loop$line = line2;
+      loop$index = index3 + repeat_size;
+      loop$acc = acc$1;
+      loop$repeat_size = repeat_size;
+    } else {
+      return acc;
+    }
+  }
+}
+function range_loop_reversed(loop$current, loop$stop, loop$increment, loop$acc, loop$num_to_thing) {
+  while (true) {
+    let current = loop$current;
+    let stop = loop$stop;
+    let increment = loop$increment;
+    let acc = loop$acc;
+    let num_to_thing = loop$num_to_thing;
+    let $ = current === stop;
+    if ($) {
+      return acc;
+    } else {
+      let acc$1 = prepend(num_to_thing(current), acc);
+      let current$1 = current + increment;
+      loop$current = current$1;
+      loop$stop = stop;
+      loop$increment = increment;
+      loop$acc = acc$1;
+      loop$num_to_thing = num_to_thing;
+    }
+  }
+}
+function range2(start5, stop, num_to_thing) {
+  let _block;
+  let $ = start5 < stop;
+  if ($) {
+    _block = 1;
+  } else {
+    _block = -1;
+  }
+  let increment = _block;
+  let _pipe = range_loop_reversed(start5, stop, increment, List$Empty$const, num_to_thing);
+  return reverse(_pipe);
+}
+function display_char_loop(loop$line, loop$index, loop$acc) {
+  while (true) {
+    let line2 = loop$line;
+    let index3 = loop$index;
+    let acc = loop$acc;
+    let $ = (() => {
+      let _pipe = line2.line;
+      return get(_pipe, index3);
+    })();
+    if ($ instanceof Ok) {
+      let letter = $[0];
+      let acc$1 = prepend(letter_span(letter), acc);
+      loop$line = line2;
+      loop$index = index3 + 1;
+      loop$acc = acc$1;
+    } else {
+      return acc;
+    }
+  }
+}
+function display_char(line2) {
+  let _pipe = display_char_loop(line2, 0, List$Empty$const);
+  return reverse(_pipe);
+}
+function viz_step(line2, try_repeat_len) {
+  return div(List$Empty$const, prepend(div(prepend(style("white-space", "nowrap"), List$Empty$const), display_char(line2)), range2(0, try_repeat_len, (start_at) => {
+    return div(prepend(style("white-space", "nowrap"), List$Empty$const), prepend(empty4(start_at + 1), reverse(display_char_mod_repeat(line2, start_at, List$Empty$const, try_repeat_len))));
+  })));
+}
+function find_first_non_questionmark(loop$line, loop$index, loop$repeat_len) {
+  while (true) {
+    let line2 = loop$line;
+    let index3 = loop$index;
+    let repeat_len = loop$repeat_len;
+    let $ = (() => {
+      let _pipe = line2.line;
+      return get(_pipe, index3);
+    })();
+    if ($ instanceof Ok) {
+      let letter = $[0];
+      if (letter instanceof Any) {
+        loop$line = line2;
+        loop$index = index3 + repeat_len;
+        loop$repeat_len = repeat_len;
+      } else {
+        return letter;
+      }
+    } else {
+      return Letter$R$const2;
+    }
+  }
+}
+function working_repeat(line2, repeat_len) {
+  return range2(0, repeat_len, (index3) => {
+    let letter = find_first_non_questionmark(line2, index3, repeat_len);
+    return letter_span(letter);
+  });
+}
+function viz2(problem) {
+  let $ = problem.previous_answer;
+  if ($ instanceof Some) {
+    let previous_answer = $[0];
+    return div(List$Empty$const, prepend(p(List$Empty$const, prepend(text3("line solution: "), working_repeat(previous_answer.line, previous_answer.repeat_len))), prepend(viz_step(previous_answer.line, previous_answer.repeat_len), List$Empty$const)));
+  } else {
+    let $1 = problem.line;
+    if ($1 instanceof Empty) {
+      return none3();
+    } else {
+      let line2 = $1.head;
+      return div(List$Empty$const, prepend(p(List$Empty$const, prepend(text3("try repeat len " + to_string(problem.try_repeat_len)), List$Empty$const)), prepend(viz_step(line2, problem.try_repeat_len), List$Empty$const)));
+    }
+  }
+}
+function viz_a3(problem) {
+  if (problem instanceof Some) {
+    let problem$1 = problem[0];
+    return div(List$Empty$const, prepend(p(List$Empty$const, prepend(text3("tile count so far: " + to_string(problem$1.repeat_len_sum)), List$Empty$const)), prepend(viz2(problem$1), List$Empty$const)));
+  } else {
+    return none3();
+  }
+}
+function viz_b3(problem) {
+  if (problem instanceof Some) {
+    let problem$1 = problem[0];
+    return viz2(problem$1);
+  } else {
+    return none3();
+  }
+}
+
 // build/dev/javascript/aol/tick_ffi.mjs
 function set_timeout(callback, ms) {
   setTimeout(callback, ms);
@@ -10065,11 +10510,12 @@ function delay(millisec, msg) {
 var FILEPATH5 = "src/aol.gleam";
 
 class Model extends CustomType {
-  constructor(day_1, day_2, day_3) {
+  constructor(day_1, day_2, day_3, day_4) {
     super();
     this.day_1 = day_1;
     this.day_2 = day_2;
     this.day_3 = day_3;
+    this.day_4 = day_4;
   }
 }
 
@@ -10088,6 +10534,13 @@ class Day22 extends CustomType {
 }
 
 class Day3 extends CustomType {
+  constructor($0) {
+    super();
+    this[0] = $0;
+  }
+}
+
+class Day4 extends CustomType {
   constructor($0) {
     super();
     this[0] = $0;
@@ -10126,9 +10579,9 @@ class TimerTick extends CustomType {
 class A extends CustomType {
 }
 var Part$A$const = new A;
-class B extends CustomType {
+class B2 extends CustomType {
 }
-var Part$B$const = new B;
+var Part$B$const = new B2;
 function problem_input(user_type, user_text) {
   return textarea(prepend(on_input(user_type), prepend(style("width", "100px"), prepend(style("height", "200px"), List$Empty$const))), user_text);
 }
@@ -10141,7 +10594,7 @@ function solve_btn(user_click, btn_text, help_text) {
     }
   })()), prepend(style("padding", "5px"), prepend(style("margin", "5px"), prepend(on_click(user_click), List$Empty$const)))), prepend(text3(btn_text), List$Empty$const));
 }
-function one_problem(btn, txt, viz2) {
+function one_problem(btn, txt, viz3) {
   return div(prepend(style("width", "500px"), prepend(style("padding", "10px"), List$Empty$const)), prepend(div(List$Empty$const, prepend(btn, prepend((() => {
     if (txt instanceof Some) {
       let txt$1 = txt[0];
@@ -10149,9 +10602,9 @@ function one_problem(btn, txt, viz2) {
     } else {
       return none3();
     }
-  })(), List$Empty$const))), prepend(viz2, List$Empty$const)));
+  })(), List$Empty$const))), prepend(viz3, List$Empty$const)));
 }
-function problem(day, button_a, answer_a, viz_a3, button_b, answer_b, viz_b3, help_text, input) {
+function problem(day, button_a, answer_a, viz_a4, button_b, answer_b, viz_b4, help_text, input) {
   let day_id = replace(day, " ", "-");
   return div(prepend(style("min-height", "450px"), List$Empty$const), prepend(h3(List$Empty$const, prepend(a(prepend(id(day_id), prepend(href("#" + day_id), List$Empty$const)), prepend(text3(day), List$Empty$const)), List$Empty$const)), prepend(div(List$Empty$const, prepend((() => {
     if (help_text instanceof Ok) {
@@ -10161,16 +10614,18 @@ function problem(day, button_a, answer_a, viz_a3, button_b, answer_b, viz_b3, he
       let help_text$1 = help_text[0];
       return text3(help_text$1);
     }
-  })(), List$Empty$const)), prepend(div(prepend(style("display", "flex"), prepend(style("flex-wrap", "wrap"), List$Empty$const)), prepend(input, prepend(one_problem(button_a, answer_a, viz_a3), prepend(one_problem(button_b, answer_b, viz_b3), List$Empty$const)))), List$Empty$const))));
+  })(), List$Empty$const)), prepend(div(prepend(style("display", "flex"), prepend(style("flex-wrap", "wrap"), List$Empty$const)), prepend(input, prepend(one_problem(button_a, answer_a, viz_a4), prepend(one_problem(button_b, answer_b, viz_b4), List$Empty$const)))), List$Empty$const))));
 }
 function view(model) {
-  return main(List$Empty$const, prepend(problem("Day 3", solve_btn(new Day3(new UserClickProblem(Part$A$const)), "Count tree squares", model.day_3.help_text), model.day_3.part_a.answer, viz_a2(model.day_3.part_a.problem), solve_btn(new Day3(new UserClickProblem(Part$B$const)), "Count tree squares, including rotated", model.day_3.help_text), model.day_3.part_b.answer, viz_b2(model.day_3.part_b.problem), model.day_3.help_text, problem_input((s) => {
+  return main(List$Empty$const, prepend(problem("Day 4", solve_btn(new Day4(new UserClickProblem(Part$A$const)), "Total tiles needed for repeats", model.day_4.help_text), model.day_4.part_a.answer, viz_a3(model.day_4.part_a.problem), solve_btn(new Day4(new UserClickProblem(Part$B$const)), "Total tiles needed for repeat as one string", model.day_4.help_text), model.day_4.part_b.answer, viz_b3(model.day_4.part_b.problem), model.day_4.help_text, problem_input((s) => {
+    return new Day4(new UserInputProblem(s));
+  }, model.day_4.input)), prepend(problem("Day 3", solve_btn(new Day3(new UserClickProblem(Part$A$const)), "Count tree squares", model.day_3.help_text), model.day_3.part_a.answer, viz_a2(model.day_3.part_a.problem), solve_btn(new Day3(new UserClickProblem(Part$B$const)), "Count tree squares, including rotated", model.day_3.help_text), model.day_3.part_b.answer, viz_b2(model.day_3.part_b.problem), model.day_3.help_text, problem_input((s) => {
     return new Day3(new UserInputProblem(s));
   }, model.day_3.input)), prepend(problem("Day 2", solve_btn(new Day22(new UserClickProblem(Part$A$const)), "Find travel distance", model.day_2.help_text), model.day_2.part_a.answer, viz_a(model.day_2.part_a.problem), solve_btn(new Day22(new UserClickProblem(Part$B$const)), "Rearrange input to find longest travel distance", model.day_2.help_text), model.day_2.part_b.answer, viz_b(model.day_2.part_b.problem), model.day_2.help_text, problem_input((s) => {
     return new Day22(new UserInputProblem(s));
   }, model.day_2.input)), prepend(problem("Day 1", solve_btn(new Day1(new UserClickProblem(Part$A$const)), "Most common IDs", model.day_1.help_text), model.day_1.part_a.answer, viz_1a(model.day_1.part_a.problem), solve_btn(new Day1(new UserClickProblem(Part$B$const)), "Least common IDs", model.day_1.help_text), model.day_1.part_b.answer, viz_1b(model.day_1.part_b.problem), model.day_1.help_text, problem_input((s) => {
     return new Day1(new UserInputProblem(s));
-  }, model.day_1.input)), List$Empty$const))));
+  }, model.day_1.input)), List$Empty$const)))));
 }
 function aol_solve_b(day, tick2, sln_solve_b, map_day) {
   let $ = day.part_b.on_tick_index === tick2.index;
@@ -10240,27 +10695,27 @@ function aol_solve_a(day, tick2, sln_solve_a, map_day) {
     return [day, none2()];
   }
 }
-function start_solving_b(day, parsed, sln_solve_b, map_day, new_problem_and_tick3) {
-  let $ = new_problem_and_tick3(parsed);
+function start_solving_b(day, parsed, sln_solve_b, map_day, new_problem_and_tick4) {
+  let $ = new_problem_and_tick4(parsed);
   let problem$1 = $[0];
   let tick_duration = $[1];
   let day$1 = new Day(day.input, new Ok("paste input here"), day.part_a, new StuffFor(problem$1, Option$None$const, day.part_b.on_tick_index + 1));
   return aol_solve_b(day$1, new TimerTick(tick_duration, day$1.part_b.on_tick_index), sln_solve_b, map_day);
 }
-function start_solving_a(day, parsed, sln_solve_a, map_day, new_problem_and_tick3) {
-  let $ = new_problem_and_tick3(parsed);
+function start_solving_a(day, parsed, sln_solve_a, map_day, new_problem_and_tick4) {
+  let $ = new_problem_and_tick4(parsed);
   let problem$1 = $[0];
   let tick_duration = $[1];
   let day$1 = new Day(day.input, new Ok("paste input here"), new StuffFor(problem$1, Option$None$const, day.part_a.on_tick_index + 1), day.part_b);
   return aol_solve_a(day$1, new TimerTick(tick_duration, day$1.part_a.on_tick_index), sln_solve_a, map_day);
 }
-function user_input_problem(day, parse3, input, sln_solve_a, map_day, new_problem_and_tick3) {
+function user_input_problem(day, parse3, input, sln_solve_a, map_day, new_problem_and_tick4) {
   let day$1 = new Day(input, day.help_text, new StuffFor(Option$None$const, Option$None$const, day.part_a.on_tick_index + 1), new StuffFor(Option$None$const, Option$None$const, day.part_b.on_tick_index + 1));
   let $ = parse3(input);
   if ($ instanceof Ok) {
     let parsed = $[0];
     let day$2 = new Day(day$1.input, new Ok("paste input here"), day$1.part_a, day$1.part_b);
-    return start_solving_a(day$2, parsed, sln_solve_a, map_day, new_problem_and_tick3);
+    return start_solving_a(day$2, parsed, sln_solve_a, map_day, new_problem_and_tick4);
   } else {
     let err = $[0];
     let day$2 = new Day(day$1.input, new Error(err), day$1.part_a, day$1.part_b);
@@ -10332,29 +10787,36 @@ function update3(model, message) {
     return update_day(sln, model, message$1, model.day_1, (var0) => {
       return new Day1(var0);
     }, (model2, day_1) => {
-      return new Model(day_1, model2.day_2, model2.day_3);
+      return new Model(day_1, model2.day_2, model2.day_3, model2.day_4);
     });
   } else if (message instanceof Day22) {
     let message$1 = message[0];
     return update_day(sln2, model, message$1, model.day_2, (var0) => {
       return new Day22(var0);
     }, (model2, day_2) => {
-      return new Model(model2.day_1, day_2, model2.day_3);
+      return new Model(model2.day_1, day_2, model2.day_3, model2.day_4);
     });
-  } else {
+  } else if (message instanceof Day3) {
     let message$1 = message[0];
     return update_day(sln3, model, message$1, model.day_3, (var0) => {
       return new Day3(var0);
     }, (model2, day_3) => {
-      return new Model(model2.day_1, model2.day_2, day_3);
+      return new Model(model2.day_1, model2.day_2, day_3, model2.day_4);
+    });
+  } else {
+    let message$1 = message[0];
+    return update_day(sln4, model, message$1, model.day_4, (var0) => {
+      return new Day4(var0);
+    }, (model2, day_4) => {
+      return new Model(model2.day_1, model2.day_2, model2.day_3, day_4);
     });
   }
 }
-function init_day(example4) {
-  return new Day(example4, new Ok("paste input here"), new StuffFor(Option$None$const, Option$None$const, 0), new StuffFor(Option$None$const, Option$None$const, 0));
+function init_day(example5) {
+  return new Day(example5, new Ok("paste input here"), new StuffFor(Option$None$const, Option$None$const, 0), new StuffFor(Option$None$const, Option$None$const, 0));
 }
 function init(_) {
-  let model = new Model(init_day(example), init_day(example2), init_day(example3));
+  let model = new Model(init_day(example), init_day(example2), init_day(example3), init_day(example4));
   return [model, none2()];
 }
 function main2() {
@@ -10362,7 +10824,7 @@ function main2() {
   let app = application(init, update3, view);
   let $ = start4(app, "#app", undefined);
   if (!($ instanceof Ok)) {
-    throw makeError("let_assert", FILEPATH5, "aol", 19, "main", "Pattern match failed, no pattern matched the value.", { value: $, start: 375, end: 424, pattern_start: 386, pattern_end: 391 });
+    throw makeError("let_assert", FILEPATH5, "aol", 20, "main", "Pattern match failed, no pattern matched the value.", { value: $, start: 387, end: 436, pattern_start: 398, pattern_end: 403 });
   }
   return;
 }
