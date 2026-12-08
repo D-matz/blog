@@ -11198,6 +11198,97 @@ class Echo$Inspector {
   }
 }
 
+// build/dev/javascript/aol/sln5_custom.mjs
+class Model extends CustomType {
+  constructor(help_text, input, btns, microwaving, found) {
+    super();
+    this.help_text = help_text;
+    this.input = input;
+    this.btns = btns;
+    this.microwaving = microwaving;
+    this.found = found;
+  }
+}
+class UserTypedInput extends CustomType {
+  constructor($0) {
+    super();
+    this[0] = $0;
+  }
+}
+class UserClickedBtn extends CustomType {
+  constructor($0) {
+    super();
+    this[0] = $0;
+  }
+}
+class UserClickedNum extends CustomType {
+  constructor($0) {
+    super();
+    this[0] = $0;
+  }
+}
+function new$8() {
+  return new Model(new Ok("custom microwave for you to manually click"), "[9] [*9] [/2] [1->9] [oct] [bksp]", prepend(new Append(9), prepend(new Multiply(9), prepend(new Divide(2), prepend(new Replace2("1", "9"), prepend(Op$Octal$const, prepend(Op$Backspace$const, List$Empty$const)))))), 0, (() => {
+    let _pipe = new$2();
+    return insert3(_pipe, 0);
+  })());
+}
+function update3(model, message) {
+  if (message instanceof UserTypedInput) {
+    let input = message[0];
+    let model$1 = new Model(model.help_text, model.input, model.btns, 0, (() => {
+      let _pipe = new$2();
+      return insert3(_pipe, 0);
+    })());
+    let $ = parse3(input);
+    if ($ instanceof Ok) {
+      let btns = $[0];
+      return new Model(new Ok("custom microwave for you to manually click"), model$1.input, btns, model$1.microwaving, model$1.found);
+    } else {
+      let err = $[0];
+      return new Model(new Error(err), model$1.input, model$1.btns, model$1.microwaving, model$1.found);
+    }
+  } else if (message instanceof UserClickedBtn) {
+    let op = message[0];
+    let num = run_operation(model.microwaving, op);
+    let $ = num > 9999;
+    if ($) {
+      return model;
+    } else {
+      return new Model(model.help_text, model.input, model.btns, num, (() => {
+        let _pipe = model.found;
+        return insert3(_pipe, num);
+      })());
+    }
+  } else {
+    let microwaving = message[0];
+    return new Model(model.help_text, model.input, model.btns, microwaving, model.found);
+  }
+}
+function viz3(model) {
+  return div(List$Empty$const, prepend(div(prepend(style("background-image", "url(https://correctarity.com/static/microwave.png)"), prepend(style("background-size", "cover"), prepend(style("width", "300px"), prepend(style("height", "220px"), prepend(style("display", "flex"), prepend(style("flex-direction", "row-reverse"), List$Empty$const)))))), prepend(div(prepend(style("padding-top", "30px"), prepend(style("width", "95px"), prepend(style("display", "flex"), prepend(style("flex-direction", "column"), prepend(style("align-items", "center"), List$Empty$const))))), map2(model.btns, (btn) => {
+    return button(prepend(style("width", "40px"), prepend(style("font-size", "0.7em"), prepend(style("padding", "0px"), prepend(on_click(new UserClickedBtn(btn)), List$Empty$const)))), prepend((() => {
+      let _pipe = btn;
+      let _pipe$1 = btn_to_string(_pipe);
+      return text3(_pipe$1);
+    })(), List$Empty$const));
+  })), prepend(div(prepend(style("flex", "1"), prepend(style("display", "flex"), prepend(style("align-items", "center"), prepend(style("justify-content", "center"), List$Empty$const)))), prepend(span(prepend(style("font-size", "4em"), List$Empty$const), prepend((() => {
+    let _pipe = model.microwaving;
+    let _pipe$1 = to_string(_pipe);
+    return text3(_pipe$1);
+  })(), List$Empty$const)), List$Empty$const)), List$Empty$const))), prepend(num_list((() => {
+    let _pipe = model.found;
+    let _pipe$1 = to_list2(_pipe);
+    return map2(_pipe$1, (num) => {
+      return button(prepend(on_click(new UserClickedNum(num)), List$Empty$const), prepend((() => {
+        let _pipe$2 = num;
+        let _pipe$3 = to_string(_pipe$2);
+        return text3(_pipe$3);
+      })(), List$Empty$const));
+    });
+  })()), List$Empty$const)));
+}
+
 // build/dev/javascript/aol/tick_ffi.mjs
 function set_timeout(callback, ms) {
   setTimeout(callback, ms);
@@ -11215,14 +11306,15 @@ function delay(millisec, msg) {
 // build/dev/javascript/aol/aol.mjs
 var FILEPATH6 = "src/aol.gleam";
 
-class Model extends CustomType {
-  constructor(day_1, day_2, day_3, day_4, day_5) {
+class Model2 extends CustomType {
+  constructor(day_1, day_2, day_3, day_4, day_5, day_5_bonus) {
     super();
     this.day_1 = day_1;
     this.day_2 = day_2;
     this.day_3 = day_3;
     this.day_4 = day_4;
     this.day_5 = day_5;
+    this.day_5_bonus = day_5_bonus;
   }
 }
 
@@ -11255,6 +11347,13 @@ class Day4 extends CustomType {
 }
 
 class Day5 extends CustomType {
+  constructor($0) {
+    super();
+    this[0] = $0;
+  }
+}
+
+class Day5Bonus extends CustomType {
   constructor($0) {
     super();
     this[0] = $0;
@@ -11308,7 +11407,7 @@ function solve_btn(user_click, btn_text, help_text) {
     }
   })()), prepend(style("padding", "5px"), prepend(style("margin", "5px"), prepend(on_click(user_click), List$Empty$const)))), prepend(text3(btn_text), List$Empty$const));
 }
-function one_problem(btn, txt, viz3) {
+function one_problem(btn, txt, viz4) {
   return div(prepend(style("width", "500px"), prepend(style("padding", "10px"), prepend(style("min-height", "285px"), List$Empty$const))), prepend(div(List$Empty$const, prepend(btn, prepend((() => {
     if (txt instanceof Some) {
       let txt$1 = txt[0];
@@ -11316,7 +11415,7 @@ function one_problem(btn, txt, viz3) {
     } else {
       return none3();
     }
-  })(), List$Empty$const))), prepend(viz3, List$Empty$const)));
+  })(), List$Empty$const))), prepend(viz4, List$Empty$const)));
 }
 function problem(day, button_a, answer_a, viz_a5, button_b, answer_b, viz_b5, help_text, input) {
   let day_id = replace(day, " ", "-");
@@ -11333,7 +11432,23 @@ function problem(day, button_a, answer_a, viz_a5, button_b, answer_b, viz_b5, he
 function view(model) {
   return main(List$Empty$const, prepend(problem("Day 5", solve_btn(new Day5(new UserClickProblem(Part$A$const)), "Numbers reachable in 3 button presses", model.day_5.help_text), model.day_5.part_a.answer, viz_a4(model.day_5.part_a.problem), solve_btn(new Day5(new UserClickProblem(Part$B$const)), "Reachable numbers <= 9999", model.day_5.help_text), model.day_5.part_b.answer, viz_b4(model.day_5.part_b.problem), model.day_5.help_text, problem_input((s) => {
     return new Day5(new UserInputProblem(s));
-  }, model.day_5.input)), prepend(problem("Day 4", solve_btn(new Day4(new UserClickProblem(Part$A$const)), "Total tiles needed for repeats", model.day_4.help_text), model.day_4.part_a.answer, viz_a3(model.day_4.part_a.problem), solve_btn(new Day4(new UserClickProblem(Part$B$const)), "Total tiles needed for repeat as one string", model.day_4.help_text), model.day_4.part_b.answer, viz_b3(model.day_4.part_b.problem), model.day_4.help_text, problem_input((s) => {
+  }, model.day_5.input)), prepend(div(prepend(style("min-height", "450px"), List$Empty$const), prepend(h3(List$Empty$const, prepend(a(prepend(id("5-bonus"), prepend(href("#5-bonus"), List$Empty$const)), prepend(text3("bonus microwave"), List$Empty$const)), List$Empty$const)), prepend(div(List$Empty$const, prepend((() => {
+    let $ = model.day_5_bonus.help_text;
+    if ($ instanceof Ok) {
+      let help_text = $[0];
+      return text3(help_text);
+    } else {
+      let help_text = $[0];
+      return text3(help_text);
+    }
+  })(), List$Empty$const)), prepend(div(prepend(style("display", "flex"), prepend(style("flex-wrap", "wrap"), List$Empty$const)), prepend(problem_input((s) => {
+    return new Day5Bonus(new UserTypedInput(s));
+  }, model.day_5_bonus.input), prepend(one_problem(none3(), Option$None$const, (() => {
+    let _pipe = viz3(model.day_5_bonus);
+    return map6(_pipe, (var0) => {
+      return new Day5Bonus(var0);
+    });
+  })()), List$Empty$const))), List$Empty$const)))), prepend(problem("Day 4", solve_btn(new Day4(new UserClickProblem(Part$A$const)), "Total tiles needed for repeats", model.day_4.help_text), model.day_4.part_a.answer, viz_a3(model.day_4.part_a.problem), solve_btn(new Day4(new UserClickProblem(Part$B$const)), "Total tiles needed for repeat as one string", model.day_4.help_text), model.day_4.part_b.answer, viz_b3(model.day_4.part_b.problem), model.day_4.help_text, problem_input((s) => {
     return new Day4(new UserInputProblem(s));
   }, model.day_4.input)), prepend(problem("Day 3", solve_btn(new Day3(new UserClickProblem(Part$A$const)), "Count tree squares", model.day_3.help_text), model.day_3.part_a.answer, viz_a2(model.day_3.part_a.problem), solve_btn(new Day3(new UserClickProblem(Part$B$const)), "Count tree squares, including rotated", model.day_3.help_text), model.day_3.part_b.answer, viz_b2(model.day_3.part_b.problem), model.day_3.help_text, problem_input((s) => {
     return new Day3(new UserInputProblem(s));
@@ -11341,7 +11456,7 @@ function view(model) {
     return new Day22(new UserInputProblem(s));
   }, model.day_2.input)), prepend(problem("Day 1", solve_btn(new Day1(new UserClickProblem(Part$A$const)), "Most common IDs", model.day_1.help_text), model.day_1.part_a.answer, viz_1a(model.day_1.part_a.problem), solve_btn(new Day1(new UserClickProblem(Part$B$const)), "Least common IDs", model.day_1.help_text), model.day_1.part_b.answer, viz_1b(model.day_1.part_b.problem), model.day_1.help_text, problem_input((s) => {
     return new Day1(new UserInputProblem(s));
-  }, model.day_1.input)), List$Empty$const))))));
+  }, model.day_1.input)), List$Empty$const)))))));
 }
 function aol_solve_b(day, tick2, sln_solve_b, map_day) {
   let $ = day.part_b.on_tick_index === tick2.index;
@@ -11497,57 +11612,62 @@ function update_day(day_stuff, model, msg, day, curr_day_msg, update_model) {
     return [model$1, effect];
   }
 }
-function update3(model, message) {
+function update4(model, message) {
   if (message instanceof Day1) {
     let message$1 = message[0];
     return update_day(sln, model, message$1, model.day_1, (var0) => {
       return new Day1(var0);
     }, (model2, day_1) => {
-      return new Model(day_1, model2.day_2, model2.day_3, model2.day_4, model2.day_5);
+      return new Model2(day_1, model2.day_2, model2.day_3, model2.day_4, model2.day_5, model2.day_5_bonus);
     });
   } else if (message instanceof Day22) {
     let message$1 = message[0];
     return update_day(sln2, model, message$1, model.day_2, (var0) => {
       return new Day22(var0);
     }, (model2, day_2) => {
-      return new Model(model2.day_1, day_2, model2.day_3, model2.day_4, model2.day_5);
+      return new Model2(model2.day_1, day_2, model2.day_3, model2.day_4, model2.day_5, model2.day_5_bonus);
     });
   } else if (message instanceof Day3) {
     let message$1 = message[0];
     return update_day(sln3, model, message$1, model.day_3, (var0) => {
       return new Day3(var0);
     }, (model2, day_3) => {
-      return new Model(model2.day_1, model2.day_2, day_3, model2.day_4, model2.day_5);
+      return new Model2(model2.day_1, model2.day_2, day_3, model2.day_4, model2.day_5, model2.day_5_bonus);
     });
   } else if (message instanceof Day4) {
     let message$1 = message[0];
     return update_day(sln4, model, message$1, model.day_4, (var0) => {
       return new Day4(var0);
     }, (model2, day_4) => {
-      return new Model(model2.day_1, model2.day_2, model2.day_3, day_4, model2.day_5);
+      return new Model2(model2.day_1, model2.day_2, model2.day_3, day_4, model2.day_5, model2.day_5_bonus);
     });
-  } else {
+  } else if (message instanceof Day5) {
     let message$1 = message[0];
     return update_day(sln5, model, message$1, model.day_5, (var0) => {
       return new Day5(var0);
     }, (model2, day_5) => {
-      return new Model(model2.day_1, model2.day_2, model2.day_3, model2.day_4, day_5);
+      return new Model2(model2.day_1, model2.day_2, model2.day_3, model2.day_4, day_5, model2.day_5_bonus);
     });
+  } else {
+    let message$1 = message[0];
+    let day_5_bonus = update3(model.day_5_bonus, message$1);
+    let model$1 = new Model2(model.day_1, model.day_2, model.day_3, model.day_4, model.day_5, day_5_bonus);
+    return [model$1, none2()];
   }
 }
 function init_day(example6) {
   return new Day(example6, new Ok("paste input here"), new StuffFor(Option$None$const, Option$None$const, 0), new StuffFor(Option$None$const, Option$None$const, 0));
 }
 function init(_) {
-  let model = new Model(init_day(example), init_day(example2), init_day(example3), init_day(example4), init_day(example5));
+  let model = new Model2(init_day(example), init_day(example2), init_day(example3), init_day(example4), init_day(example5), new$8());
   return [model, none2()];
 }
 function main2() {
   define_web_component2();
-  let app = application(init, update3, view);
+  let app = application(init, update4, view);
   let $ = start4(app, "#app", undefined);
   if (!($ instanceof Ok)) {
-    throw makeError("let_assert", FILEPATH6, "aol", 21, "main", "Pattern match failed, no pattern matched the value.", { value: $, start: 399, end: 448, pattern_start: 410, pattern_end: 415 });
+    throw makeError("let_assert", FILEPATH6, "aol", 22, "main", "Pattern match failed, no pattern matched the value.", { value: $, start: 418, end: 467, pattern_start: 429, pattern_end: 434 });
   }
   return;
 }
