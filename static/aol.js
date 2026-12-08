@@ -11236,7 +11236,7 @@ function new$8() {
 function update3(model, message) {
   if (message instanceof UserTypedInput) {
     let input = message[0];
-    let model$1 = new Model(model.help_text, model.input, model.btns, 0, (() => {
+    let model$1 = new Model(model.help_text, input, model.btns, 0, (() => {
       let _pipe = new$2();
       return insert3(_pipe, 0);
     })());
