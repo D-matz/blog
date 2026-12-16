@@ -7642,7 +7642,7 @@ function get_pkgs_all(site, msg) {
 }
 function init(_) {
   let model = new Model(List$Empty$const, new Judged(List$Empty$const, List$Empty$const, List$Empty$const), Option$None$const, Option$None$const, Option$None$const);
-  let get_all = get_pkgs_all("https://proxy.cors.dev/https://packages.gleam.run/api/packages", (var0) => {
+  let get_all = get_pkgs_all("https://proxy.cors.dev/https://gleam-pkgs.grphcrtv.com/api/packages", (var0) => {
     return new ReturnedPackagesAll(var0);
   });
   let get_already = get_pkgs_judged("https://bucket.correctarity.com/already_read.json", (var0) => {
