@@ -45,7 +45,7 @@ pub fn fhirclient_new(server_base_url in_url: String) -> Result(FhirClient, ErrB
 
 <p>So why is explanation better separated from reference? It is much more opiniated, it considers alternative options, what motivates choices. Explanation says <em>why</em> and not just what, explanation lets you reason about a system.</p>
 
-<p>I really appreciate explanation, or rather find it super frustrating to be read through a giant old codebase without any context for <em>why</em> it is the way it is. "Ah yes, DeleteDuplicates gets rid of duplicates" - ok but where do the duplicates come from? Why do we filter them out at this stage? Ahhhh!!!!!! It helps a lot when someone can explain "ok well we get data from these other systems which occasionally produces two transactions, which we filter at this stage because..."</p>
+<p>I really appreciate explanation, or rather find it super frustrating to wade through a giant old codebase without any context for <em>why</em> it is the way it is. "Ah yes, DeleteDuplicates gets rid of duplicates" - ok but where do the duplicates come from? Why do we filter them out at this stage? Ahhhh!!!!!! It helps a lot when someone can explain "ok well we get data from these other systems which occasionally produces two transactions, which we filter at this stage because..."</p>
 
 <p>I have written a decent amount of "this is how FHIR concepts xyz work in Gleam" type explanations. These are a bit opinionated, so it's not just how gleam fhir works but why it's nice, i.e. models data and operations in a way that prevents certain mistakes accessing what's in a resource or what came back from FHIR server.</p>
 
