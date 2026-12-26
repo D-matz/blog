@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+	<title>Correct Arity</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Different gleam fhir reader needs">
+    <meta name="keywords" content="gleam, fhir, documentation, readers, different, Diátaxis, explanation, tutorial, reference, how-to, guide">
+    <meta property="og:title" content="Correct Arity">
+    <meta property="og:description" content="Different gleam fhir reader needs">
+    <meta property="og:image" content="https://correctarity.com/static/diataxis-gleamfhir.jpg">
+    <meta property="og:image:type" content="image/jpg">
+    <link rel="stylesheet" href="static/style.css">
+    <link rel="icon" type="image/svg+xml" href="/static/lucy_square.svg">
+</head>
+<body>
+<h1><a href="/">Correct Arity</a></h1><img src="/static/diataxis-gleamfhir.jpg">
+
+<h2>Different gleam fhir reader needs</h2>
+
+<h3>Diátaxis</h3>
+
+<p>I've seen <a href="https://diataxis.fr/">Diátaxis</a> pop up a bit, it seems like a good way to organize docs around who the audience is and meet needs of different readers. It has a cool sort of compass graphic orienting <b>Tutorial</b>, <b>How-to guide</b>, <b>Explanation</b>, <b>Reference</b>. Tutorial and How-to describe something you can do with the project, whereas Explanation and Reference describe the project itself. Tutorial is for someone unfamiliar with the project, whereas How-to is for someone who needs to solve some real life problem. Explanation discusses the project to help someone understand it, whereas Reference is a big old list for if you already know what you're doing and need to check some detail.</p>
+
+<p>Each of these could be needed depending on different readers, so I will try to write them all out for gleam fhir.</p>
+
+<h3>Reference</h3>
+
+<p>A reference is a giant dry list of information, which should be complete but not make an effort to illustrate for the reader. This is kind of surprising to me, giant dry references always frustrated me when first learning, so I want to discuss examples in detail. But <a href="https://diataxis.fr/reference-explanation/#but-intuition-isn-t-reliable-enough">he thinks it's bad to blend explanation and reference</a>:</p>
+
+<blockquote>
+one often finds explanatory material sprinkled into reference. This is bad for the reference, interrupted and obscured by digressions. But it’s bad for the explanation too, because it’s not allowed to develop appropriately and do its own work.
+</blockquote>
+
+<p>i.e. the explanation will be better as a separate article.</p>
+
+<p>For language like Gleam, a reference can be auto generated from well named types and function arguments. For example</p>
+
+<pre><code>
+pub fn fhirclient_new(server_base_url in_url: String) -> Result(FhirClient, ErrBaseUrl)
+</code></pre>
+
+<p>What's the point of a dumb little sentence "Create a new FHIR client from a server's base url". Like obviously that's what it does; the sentence is at best redundant and at worst can go out of date. So <code>gleam docs build</code> is enough for a reader who already knows the project and just wants to check what's in, say, US Core AllergyIntolerance.</p>
+
+<h3>Explanation</h3>
+
+<p>So why is explanation better separated from reference? It is much more opiniated, it considers alternative options, what motivates choices. Explanation says <em>why</em> and not just what, explanation lets you reason about a system.</p>
+
+<p>I really appreciate explanation, or rather find it super frustrating to be read through a giant old codebase without any context for <em>why</em> it is the way it is. "Ah yes, DeleteDuplicates gets rid of duplicates" - ok but where do the duplicates come from? Why do we filter them out at this stage? Ahhhh!!!!!! It helps a lot when someone can explain "ok well we get data from these other systems which occasionally produces two transactions, which we filter at this stage because..."</p>
+
+<p>I have written a decent amount of "this is how FHIR concepts xyz work in Gleam" type explanations. These are a bit opinionated, so it's not just how gleam fhir works but why it's nice, i.e. models data and operations in a way that prevents certain mistakes accessing what's in a resource or what came back from FHIR server.</p>
+
+<p>I would like to say a bit more about why FHIR operations or whatever exist, what people use them for, etc. But tbh for some things I should probably use them myself more before going into a lot of detail. I might look for relevant discussion on chat.fhir.org, there is a lot of good talk there from ppl like Graham Grieve, Lloyd McKenzie, Cooper Thompson, etc., that really provide the sort of opinions born from historical experience needed for explanation.</p>
+
+<h3>Tutorial</h3>
+
+<p>Another thing that really annoys me sometimes (maybe I'm just lazy and easily annoyed) is documentation that links to other documentation. Like "go to Intel page and follow the installation instructions there" - making the user figure stuff out is appropriate for a how to,
+<a href="https://diataxis.fr/tutorials-how-to/#the-difference-between-a-tutorial-and-how-to-guide">whereas</a> a tutorial should, like a mother bird, premasticate my lunch for me. I.e. I want only explicit, controlled steps in a project contrived to be a safe set of steps for learning.</p>
+
+<p>As a result making the actual task basic, like teaching a GUI with a counter that just lets you do +1 or -1, can be helpful so the tutorial can write out how to install everything, what each line of code does, etc. Now, the guy <a href="https://diataxis.fr/tutorials-how-to/#the-basic-and-the-advanced">points out</a> you can have a tutorial on an advanced topic or a how-to of a basic topic. The important point is if it's a controlled path or to get something done in the real world. That said I feel like controlling the whole path tends to make the task more basic.</p>
+
+<p>As gleam fhir will be a code generator, I think there will be two sort of quick start tutorials, one using pre-generated code and another where you go do the codegen step yourself. Both would assume familiarity with gleam language but no familiarity with the gleam fhir library or FHIR or anything. They would cover the small task of making a single request to FHIR server. I might also do a tutorial for a little web server that lets you search for patients on a FHIR server by name. Hitting a public FHIR server means it's not a 100% controlled path, but maybe "oh no server at this url" is part of what you're learning, and the main thing is for a basic search patient by name I feel like all public FHIR servers will work.</p>
+
+<h3>How to</h3>
+
+<p>The point of a how to guide is to accomplish a specific real world task, as opposed to a tutorial where the point is controlled familiarization. Again I cry inside when step 7 in confluence links to another confluence page with its own steps, but for a how-to guide that has to do something in the real world, that's life.</p>
+
+<p>Why how-to guides over tutorials? First, things in the real world involve multiple systems, so rewriting all the docs for multiple systems a task touches would be a lot of innefficient, duplicated effort. Second, if you're already familiar with stuff you might just be slowed down by coddling. A how to guide assume basic competence and does not stop to teach. So you can say something at the start like "you should already have know xyz and have it installed, if not start with [tutorial]".</p>
+
+<p>I would like to do more how-to guides for gleam fhir, but frankly have not accomplished much yet to speak of. Integrating with real EMRs using SMART OAuth would be a good task for how-to. Relative to other stuff eg writing gleam, the registration and OAuth flow is much less simple and self contained. So the how-to must at some point say ok now go to Epic's page and follow their process.</p>
+
+</body></html>
