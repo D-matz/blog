@@ -19,7 +19,7 @@
 
 <h3>Diátaxis</h3>
 
-<p>I've seen <a href="https://diataxis.fr/">Diátaxis</a> pop up a bit, it seems like a good way to organize docs around who the audience is and meet needs of different readers. It has a cool sort of compass graphic orienting <b>Tutorial</b>, <b>How-to guide</b>, <b>Explanation</b>, <b>Reference</b>. Tutorial and How-to describe something you can do with the project, whereas Explanation and Reference describe the project itself. Tutorial is for someone unfamiliar with the project, whereas How-to is for someone who needs to solve some real life problem. Explanation discusses the project to help someone understand it, whereas Reference is a big old list for if you already know what you're doing and need to check some detail.</p>
+<p>I've seen <a href="https://diataxis.fr/">Diátaxis</a> pop up a bit, it seems like a good way to organize docs around who the audience is and meet needs of different readers. It orients <b>Tutorial</b>, <b>How-to guide</b>, <b>Explanation</b>, <b>Reference</b> along a cool sort of compass graphic. Something you can do with a project structures Tutorial and How-to, whereas the project itself structures Explanation and Reference. Tutorial is for someone unfamiliar with the project, whereas How-to is for someone who needs to solve some real life problem. Explanation discusses the project to help someone understand it, whereas Reference is a big old list for if you already know what you're doing and need to check some detail.</p>
 
 <p>Each of these could be needed depending on different readers, so I will try to write them all out for gleam fhir.</p>
 
@@ -36,7 +36,9 @@ one often finds explanatory material sprinkled into reference. This is bad for t
 <p>For language like Gleam, a reference can be auto generated from well named types and function arguments. For example</p>
 
 <pre><code>
-pub fn fhirclient_new(server_base_url in_url: String) -> Result(FhirClient, ErrBaseUrl)
+pub fn fhirclient_new(
+  server_base_url in_url: String,
+) -> Result(FhirClient, ErrBaseUrl)
 </code></pre>
 
 <p>What's the point of a dumb little sentence "Create a new FHIR client from a server's base url". Like obviously that's what it does; the sentence is at best redundant and at worst can go out of date. So <code>gleam docs build</code> is enough for a reader who already knows the project and just wants to check what's in, say, US Core AllergyIntolerance.</p>
